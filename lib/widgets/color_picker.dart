@@ -7,7 +7,11 @@ class ColorPicker extends StatelessWidget {
   final Color selectedColor;
   final ValueChanged<Color> onSelected;
 
-  const ColorPicker({super.key, required this.selectedColor, required this.onSelected});
+  const ColorPicker({
+    super.key,
+    required this.selectedColor,
+    required this.onSelected,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -15,7 +19,7 @@ class ColorPicker extends StatelessWidget {
       spacing: 14,
       runSpacing: 14,
       children: AppColors.habitPalette.map((option) {
-        final selected = option.color.value == selectedColor.value;
+        final selected = option.color.toARGB32() == selectedColor.toARGB32();
         return GestureDetector(
           onTap: () => onSelected(option.color),
           child: Tooltip(
@@ -32,12 +36,21 @@ class ColorPicker extends StatelessWidget {
                   width: 2.5,
                 ),
                 boxShadow: selected
-                    ? [BoxShadow(color: option.color.withOpacity(0.45), blurRadius: 10)]
+                    ? [
+                        BoxShadow(
+                          color: option.color.withValues(alpha: 0.45),
+                          blurRadius: 10,
+                        ),
+                      ]
                     : [],
               ),
               alignment: Alignment.center,
               child: selected
-                  ? const Icon(Icons.check_rounded, color: Colors.black, size: 18)
+                  ? const Icon(
+                      Icons.check_rounded,
+                      color: Colors.black,
+                      size: 18,
+                    )
                   : null,
             ),
           ),

@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
 
+/// Moves [date] by whole calendar days and returns local midnight of the
+/// result. Unlike `date.add(Duration(days: n))` this is correct across
+/// daylight-saving changes, where a local day is 23 or 25 hours long.
+DateTime addCalendarDays(DateTime date, int days) =>
+    DateTime(date.year, date.month, date.day + days);
+
 enum GoalType { simpleCompletion, count, duration, custom }
 
 enum FrequencyType { daily, specificDays, custom, noFixedFrequency }
@@ -49,21 +55,44 @@ class CompletionEntry {
   DateTime get normalizedDate => DateTime(date.year, date.month, date.day);
 
   Map<String, dynamic> toJson() => {
-        'date': date.toIso8601String(),
-        'progressValue': progressValue,
-        'completed': completed,
-      };
+    'date': date.toIso8601String(),
+    'progressValue': progressValue,
+    'completed': completed,
+  };
 
   factory CompletionEntry.fromJson(Map<String, dynamic> json) {
+    final rawDate = json['date'];
+    final rawProgress = json['progressValue'];
+    if (rawDate is! String) {
+      throw const FormatException('Completion entry has no valid date.');
+    }
+    if (rawProgress is! num) {
+      throw const FormatException('Completion entry has no valid progress.');
+    }
+    final progress = rawProgress.toDouble();
     return CompletionEntry(
-      date: DateTime.parse(json['date'] as String),
-      progressValue: (json['progressValue'] as num).toDouble(),
-      completed: json['completed'] as bool,
+      date: DateTime.parse(rawDate),
+      progressValue: progress.isFinite
+          ? progress.clamp(0.0, Habit.maxTargetValue)
+          : 0.0,
+      completed: json['completed'] == true,
     );
   }
 }
 
 class Habit {
+  /// Upper bounds applied when reading stored or restored data so that a
+  /// corrupted or hand-edited backup cannot break the UI.
+  static const int maxNameLength = 80;
+  static const int maxUnitLength = 30;
+  static const int maxScheduleLength = 200;
+  static const int maxCompletionEntries = 20000;
+  static const double maxTargetValue = 1000000;
+
+  static final RegExp _reminderTimePattern = RegExp(
+    r'^([01]\d|2[0-3]):[0-5]\d$',
+  );
+
   final String id;
   String name;
   String iconKey;
@@ -104,10 +133,10 @@ class Habit {
     List<String>? reminderTimes,
     DateTime? createdAt,
     List<CompletionEntry>? completionHistory,
-  })  : selectedDays = selectedDays ?? [],
-        reminderTimes = reminderTimes ?? [],
-        createdAt = createdAt ?? DateTime.now(),
-        completionHistory = completionHistory ?? [];
+  }) : selectedDays = selectedDays ?? [],
+       reminderTimes = reminderTimes ?? [],
+       createdAt = createdAt ?? DateTime.now(),
+       completionHistory = completionHistory ?? [];
 
   Color get color => Color(colorValue);
 
@@ -115,13 +144,39 @@ class Habit {
 
   DateTime _normalized(DateTime d) => DateTime(d.year, d.month, d.day);
 
-  CompletionEntry? entryFor(DateTime day) {
-    final target = _normalized(day);
-    for (final entry in completionHistory) {
-      if (entry.normalizedDate == target) return entry;
+  // Date -> entry index. Streak/heat-map maths asks for thousands of days, so
+  // a linear scan per day made large histories (years of data) take minutes.
+  // The cache is rebuilt whenever the list's length or its first/last entry
+  // object changes (every repository mutation is remove+add, which replaces
+  // the last entry), and the first entry for a date wins, as before.
+  Map<DateTime, CompletionEntry>? _dateIndex;
+  int _indexLength = -1;
+  CompletionEntry? _indexFirst;
+  CompletionEntry? _indexLast;
+
+  Map<DateTime, CompletionEntry> get _byDate {
+    final history = completionHistory;
+    final first = history.isEmpty ? null : history.first;
+    final last = history.isEmpty ? null : history.last;
+    final cached = _dateIndex;
+    if (cached != null &&
+        _indexLength == history.length &&
+        identical(_indexFirst, first) &&
+        identical(_indexLast, last)) {
+      return cached;
     }
-    return null;
+    final index = <DateTime, CompletionEntry>{};
+    for (final entry in history) {
+      index.putIfAbsent(entry.normalizedDate, () => entry);
+    }
+    _dateIndex = index;
+    _indexLength = history.length;
+    _indexFirst = first;
+    _indexLast = last;
+    return index;
   }
+
+  CompletionEntry? entryFor(DateTime day) => _byDate[_normalized(day)];
 
   double progressFor(DateTime day) => entryFor(day)?.progressValue ?? 0.0;
 
@@ -179,7 +234,8 @@ class Habit {
       cursor = _previousScheduledDay(cursor);
     }
 
-    while (cursor.isAfter(normCreated) || cursor.isAtSameMomentAs(normCreated)) {
+    while (cursor.isAfter(normCreated) ||
+        cursor.isAtSameMomentAs(normCreated)) {
       if (isScheduledOn(cursor)) {
         if (isCompletedOn(cursor)) {
           streak++;
@@ -187,15 +243,15 @@ class Habit {
           break;
         }
       }
-      cursor = cursor.subtract(const Duration(days: 1));
+      cursor = addCalendarDays(cursor, -1);
     }
     return streak;
   }
 
   DateTime _previousScheduledDay(DateTime from) {
-    DateTime cur = from.subtract(const Duration(days: 1));
+    DateTime cur = addCalendarDays(from, -1);
     while (!isScheduledOn(cur) && cur.year > 2000) {
-      cur = cur.subtract(const Duration(days: 1));
+      cur = addCalendarDays(cur, -1);
     }
     return cur;
   }
@@ -203,12 +259,13 @@ class Habit {
   /// Longest streak ever found in the full completion history.
   int get bestStreak {
     if (completionHistory.isEmpty) return 0;
-    final completedDays = completionHistory
-        .where(_isCompletionCounted)
-        .map((e) => e.normalizedDate)
-        .toSet()
-        .toList()
-      ..sort();
+    final completedDays =
+        completionHistory
+            .where(_isCompletionCounted)
+            .map((e) => e.normalizedDate)
+            .toSet()
+            .toList()
+          ..sort();
 
     if (completedDays.isEmpty) return 0;
 
@@ -218,7 +275,7 @@ class Habit {
       DateTime? previous;
 
       for (final day in completedDays) {
-        if (previous != null && day.difference(previous).inDays == 1) {
+        if (previous != null && addCalendarDays(previous, 1) == day) {
           running++;
         } else {
           running = 1;
@@ -242,7 +299,7 @@ class Habit {
             running = 0;
           }
         }
-        cursor = cursor.add(const Duration(days: 1));
+        cursor = addCalendarDays(cursor, 1);
       }
       return best;
     }
@@ -268,52 +325,128 @@ class Habit {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'iconKey': iconKey,
-        'colorValue': colorValue,
-        'fontFamilyKey': fontFamilyKey,
-        'fontWeightIndex': fontWeightIndex,
-        'isItalic': isItalic,
-        'goalType': goalType.name,
-        'targetValue': targetValue,
-        'targetUnit': targetUnit,
-        'frequencyType': frequencyType.name,
-        'selectedDays': selectedDays,
-        'customSchedule': customSchedule,
-        'reminderEnabled': reminderEnabled,
-        'reminderTimes': reminderTimes,
-        'createdAt': createdAt.toIso8601String(),
-        'completionHistory': completionHistory.map((e) => e.toJson()).toList(),
-      };
+    'id': id,
+    'name': name,
+    'iconKey': iconKey,
+    'colorValue': colorValue,
+    'fontFamilyKey': fontFamilyKey,
+    'fontWeightIndex': fontWeightIndex,
+    'isItalic': isItalic,
+    'goalType': goalType.name,
+    'targetValue': targetValue,
+    'targetUnit': targetUnit,
+    'frequencyType': frequencyType.name,
+    'selectedDays': selectedDays,
+    'customSchedule': customSchedule,
+    'reminderEnabled': reminderEnabled,
+    'reminderTimes': reminderTimes,
+    'createdAt': createdAt.toIso8601String(),
+    'completionHistory': completionHistory.map((e) => e.toJson()).toList(),
+  };
 
   factory Habit.fromJson(Map<String, dynamic> json) {
+    String requireString(String key) {
+      final value = json[key];
+      if (value is! String) {
+        throw FormatException('Habit field "$key" must be text.');
+      }
+      return value;
+    }
+
+    String clip(String value, int max) =>
+        value.length > max ? value.substring(0, max) : value;
+
+    final id = requireString('id');
+    if (id.isEmpty) {
+      throw const FormatException('Habit id must not be empty.');
+    }
+
+    final rawColor = json['colorValue'];
+    if (rawColor is! num) {
+      throw const FormatException('Habit field "colorValue" must be a number.');
+    }
+
+    final rawWeight = json['fontWeightIndex'];
+    final fontWeightIndex =
+        (rawWeight is int &&
+            rawWeight >= 0 &&
+            rawWeight < FontWeight.values.length)
+        ? rawWeight
+        : 3;
+
+    final rawTarget = json['targetValue'];
+    double? targetValue;
+    if (rawTarget is num && rawTarget.isFinite && rawTarget > 0) {
+      targetValue = rawTarget.toDouble().clamp(0.0, maxTargetValue);
+    }
+
+    final rawUnit = json['targetUnit'];
+    final rawSchedule = json['customSchedule'];
+
+    // Lists are converted eagerly so bad elements are dropped here rather
+    // than failing later, at render or save time.
+    final rawDays = json['selectedDays'] is List
+        ? json['selectedDays'] as List
+        : const [];
+    final selectedDays = <int>{
+      for (final d in rawDays)
+        if (d is int && d >= DateTime.monday && d <= DateTime.sunday) d,
+    }.toList()..sort();
+
+    final rawTimes = json['reminderTimes'] is List
+        ? json['reminderTimes'] as List
+        : const [];
+    final reminderTimes = <String>{
+      for (final t in rawTimes)
+        if (t is String && _reminderTimePattern.hasMatch(t)) t,
+    }.toList()..sort();
+
+    // One entry per calendar day; a later entry wins over an earlier one.
+    final byDay = <DateTime, CompletionEntry>{};
+    final rawHistory = json['completionHistory'] is List
+        ? json['completionHistory'] as List
+        : const [];
+    for (final item in rawHistory) {
+      if (item is! Map) continue;
+      try {
+        final entry = CompletionEntry.fromJson(Map<String, dynamic>.from(item));
+        byDay[entry.normalizedDate] = entry;
+      } on FormatException {
+        continue; // skip an unreadable day, keep the rest of the history
+      }
+    }
+    final history = byDay.values.toList()
+      ..sort((a, b) => a.date.compareTo(b.date));
+    if (history.length > maxCompletionEntries) {
+      history.removeRange(0, history.length - maxCompletionEntries);
+    }
+
     return Habit(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      iconKey: json['iconKey'] as String,
-      colorValue: json['colorValue'] as int,
-      fontFamilyKey: json['fontFamilyKey'] as String,
-      fontWeightIndex: json['fontWeightIndex'] as int? ?? 3,
-      isItalic: json['isItalic'] as bool? ?? false,
+      id: id,
+      name: clip(requireString('name').trim(), maxNameLength),
+      iconKey: requireString('iconKey'),
+      colorValue: rawColor.toInt() & 0xFFFFFFFF,
+      fontFamilyKey: requireString('fontFamilyKey'),
+      fontWeightIndex: fontWeightIndex,
+      isItalic: json['isItalic'] == true,
       goalType: GoalType.values.firstWhere(
         (e) => e.name == json['goalType'],
         orElse: () => GoalType.simpleCompletion,
       ),
-      targetValue: (json['targetValue'] as num?)?.toDouble(),
-      targetUnit: json['targetUnit'] as String?,
+      targetValue: targetValue,
+      targetUnit: rawUnit is String ? clip(rawUnit, maxUnitLength) : null,
       frequencyType: FrequencyType.values.firstWhere(
         (e) => e.name == json['frequencyType'],
         orElse: () => FrequencyType.daily,
       ),
-      selectedDays: (json['selectedDays'] as List?)?.cast<int>() ?? [],
-      customSchedule: json['customSchedule'] as String?,
-      reminderEnabled: json['reminderEnabled'] as bool? ?? false,
-      reminderTimes: (json['reminderTimes'] as List?)?.cast<String>() ?? [],
-      createdAt: DateTime.parse(json['createdAt'] as String),
-      completionHistory: (json['completionHistory'] as List? ?? [])
-          .map((e) => CompletionEntry.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      selectedDays: selectedDays,
+      customSchedule: rawSchedule is String
+          ? clip(rawSchedule, maxScheduleLength)
+          : null,
+      reminderEnabled: json['reminderEnabled'] == true,
+      reminderTimes: reminderTimes,
+      createdAt: DateTime.parse(requireString('createdAt')),
+      completionHistory: history,
     );
   }
 }

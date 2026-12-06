@@ -26,9 +26,9 @@ class HabitCard extends StatelessWidget {
   });
 
   AppFontFamily get _font => AppFontFamily.values.firstWhere(
-        (f) => f.name == habit.fontFamilyKey,
-        orElse: () => AppFontFamily.modernSans,
-      );
+    (f) => f.name == habit.fontFamilyKey,
+    orElse: () => AppFontFamily.modernSans,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +49,10 @@ class HabitCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _IconBadge(icon: IconRegistry.iconFor(habit.iconKey), color: color),
+                _IconBadge(
+                  icon: IconRegistry.iconFor(habit.iconKey),
+                  color: color,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -60,7 +63,9 @@ class HabitCard extends StatelessWidget {
                         style: AppFonts.style(
                           _font,
                           fontWeight: FontWeight.values[habit.fontWeightIndex],
-                          fontStyle: habit.isItalic ? FontStyle.italic : FontStyle.normal,
+                          fontStyle: habit.isItalic
+                              ? FontStyle.italic
+                              : FontStyle.normal,
                           fontSize: 17,
                           color: AppColors.textPrimary,
                         ),
@@ -69,10 +74,9 @@ class HabitCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         _subtitle(),
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodySmall
-                            ?.copyWith(color: AppColors.textTertiary),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.textTertiary,
+                        ),
                       ),
                     ],
                   ),
@@ -90,9 +94,9 @@ class HabitCard extends StatelessWidget {
                   softWrap: true,
                   textWidthBasis: TextWidthBasis.parent,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
-                        fontSize: 11,
-                      ),
+                    color: AppColors.textSecondary,
+                    fontSize: 11,
+                  ),
                 ),
               ),
             ],
@@ -134,11 +138,16 @@ class HabitCard extends StatelessWidget {
   }
 
   Widget _buildAction(Color color) {
-    if (habit.goalType == GoalType.count || habit.goalType == GoalType.duration) {
+    if (habit.goalType == GoalType.count ||
+        habit.goalType == GoalType.duration) {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _RoundIconButton(icon: Icons.remove_rounded, color: color, onTap: onDecrement),
+          _RoundIconButton(
+            icon: Icons.remove_rounded,
+            color: color,
+            onTap: onDecrement,
+          ),
           const SizedBox(width: 8),
           _RoundIconButton(
             icon: Icons.add_rounded,
@@ -150,7 +159,9 @@ class HabitCard extends StatelessWidget {
       );
     }
     return _RoundIconButton(
-      icon: habit.isCompletedToday ? Icons.check_rounded : Icons.circle_outlined,
+      icon: habit.isCompletedToday
+          ? Icons.check_rounded
+          : Icons.circle_outlined,
       color: color,
       onTap: onToggleComplete,
       filled: habit.isCompletedToday,
@@ -169,7 +180,7 @@ class _IconBadge extends StatelessWidget {
       width: 44,
       height: 44,
       decoration: BoxDecoration(
-        color: color.withOpacity(0.14),
+        color: color.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Icon(icon, color: color, size: 22),
@@ -188,7 +199,7 @@ class _StreakPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.12),
+        color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -198,7 +209,11 @@ class _StreakPill extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             '$streak',
-            style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              color: color,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),

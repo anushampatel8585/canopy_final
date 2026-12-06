@@ -21,7 +21,7 @@ class ActivityStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final today = DateTime.now();
     final blocks = List.generate(days, (i) {
-      final day = today.subtract(Duration(days: days - 1 - i));
+      final day = addCalendarDays(today, -(days - 1 - i));
       return _ActivityBlock(
         color: habit.color,
         intensity: habit.intensityFor(day),

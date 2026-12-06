@@ -19,16 +19,16 @@ class BackupValidationResult {
     required this.exportedAt,
     required this.parsedSettings,
     required this.parsedHabits,
-  })  : isValid = true,
-        error = null;
+  }) : isValid = true,
+       error = null;
 
   const BackupValidationResult.invalid(this.error)
-      : isValid = false,
-        habitCount = 0,
-        totalLoggedDays = 0,
-        exportedAt = null,
-        parsedSettings = null,
-        parsedHabits = null;
+    : isValid = false,
+      habitCount = 0,
+      totalLoggedDays = 0,
+      exportedAt = null,
+      parsedSettings = null,
+      parsedHabits = null;
 }
 
 class BackupRestoreResult {
@@ -37,16 +37,20 @@ class BackupRestoreResult {
   final int restoredHabitCount;
 
   const BackupRestoreResult.success(this.restoredHabitCount)
-      : isSuccess = true,
-        message = 'Successfully restored $restoredHabitCount habits.';
+    : isSuccess = true,
+      message = 'Successfully restored $restoredHabitCount habits.';
 
   const BackupRestoreResult.failure(this.message)
-      : isSuccess = false,
-        restoredHabitCount = 0;
+    : isSuccess = false,
+      restoredHabitCount = 0;
 }
 
 class BackupService {
   static const int currentSchemaVersion = 1;
+
+  /// Limits that keep a pasted backup from freezing or exhausting the app.
+  static const int maxBackupCharacters = 20 * 1000 * 1000;
+  static const int maxHabits = 500;
 
   /// Creates a structured JSON backup string from current habits and settings.
   String createBackupJson({
@@ -75,6 +79,10 @@ class BackupService {
       return const BackupValidationResult.invalid('Backup data is empty.');
     }
 
+    if (rawJson.length > maxBackupCharacters) {
+      return const BackupValidationResult.invalid('Backup data is too large.');
+    }
+
     dynamic decoded;
     try {
       decoded = jsonDecode(rawJson);
@@ -83,14 +91,18 @@ class BackupService {
     }
 
     if (decoded is! Map<String, dynamic>) {
-      return const BackupValidationResult.invalid('Backup data must be a JSON object.');
+      return const BackupValidationResult.invalid(
+        'Backup data must be a JSON object.',
+      );
     }
 
     final root = decoded;
 
     // Check schemaVersion
     if (!root.containsKey('schemaVersion') || root['schemaVersion'] is! int) {
-      return const BackupValidationResult.invalid('Missing or invalid schemaVersion.');
+      return const BackupValidationResult.invalid(
+        'Missing or invalid schemaVersion.',
+      );
     }
 
     final schemaVersion = root['schemaVersion'] as int;
@@ -102,62 +114,99 @@ class BackupService {
 
     // Check exportedAt
     if (!root.containsKey('exportedAt') || root['exportedAt'] is! String) {
-      return const BackupValidationResult.invalid('Missing or invalid exportedAt timestamp.');
+      return const BackupValidationResult.invalid(
+        'Missing or invalid exportedAt timestamp.',
+      );
     }
 
     DateTime? exportedAt;
     try {
       exportedAt = DateTime.parse(root['exportedAt'] as String);
     } catch (_) {
-      return const BackupValidationResult.invalid('Invalid date format for exportedAt.');
+      return const BackupValidationResult.invalid(
+        'Invalid date format for exportedAt.',
+      );
     }
 
     // Check settings
     if (!root.containsKey('settings') || root['settings'] is! Map) {
-      return const BackupValidationResult.invalid('Missing or invalid settings block in backup.');
+      return const BackupValidationResult.invalid(
+        'Missing or invalid settings block in backup.',
+      );
     }
     final settingsMap = Map<String, dynamic>.from(root['settings'] as Map);
 
     // Check habits
     if (!root.containsKey('habits') || root['habits'] is! List) {
-      return const BackupValidationResult.invalid('Missing or invalid habits list in backup.');
+      return const BackupValidationResult.invalid(
+        'Missing or invalid habits list in backup.',
+      );
     }
 
     final rawHabits = root['habits'] as List;
+    if (rawHabits.length > maxHabits) {
+      return BackupValidationResult.invalid(
+        'Backup has too many habits (${rawHabits.length}). The limit is $maxHabits.',
+      );
+    }
     final List<Habit> parsedHabits = [];
+    final Set<String> seenIds = {};
     int totalLoggedDays = 0;
 
     for (int i = 0; i < rawHabits.length; i++) {
       final item = rawHabits[i];
       if (item is! Map) {
-        return BackupValidationResult.invalid('Habit at index $i is not a valid object.');
+        return BackupValidationResult.invalid(
+          'Habit at index $i is not a valid object.',
+        );
       }
 
       final habitMap = Map<String, dynamic>.from(item);
 
       // Validate required habit fields
-      if (!habitMap.containsKey('id') || habitMap['id'] is! String || (habitMap['id'] as String).isEmpty) {
-        return BackupValidationResult.invalid('Habit at index $i is missing a valid id.');
+      if (!habitMap.containsKey('id') ||
+          habitMap['id'] is! String ||
+          (habitMap['id'] as String).isEmpty) {
+        return BackupValidationResult.invalid(
+          'Habit at index $i is missing a valid id.',
+        );
       }
       if (!habitMap.containsKey('name') || habitMap['name'] is! String) {
-        return BackupValidationResult.invalid('Habit at index $i is missing a valid name.');
+        return BackupValidationResult.invalid(
+          'Habit at index $i is missing a valid name.',
+        );
       }
       if (!habitMap.containsKey('iconKey') || habitMap['iconKey'] is! String) {
-        return BackupValidationResult.invalid('Habit at index $i is missing an iconKey.');
+        return BackupValidationResult.invalid(
+          'Habit at index $i is missing an iconKey.',
+        );
       }
-      if (!habitMap.containsKey('colorValue') || habitMap['colorValue'] is! int) {
-        return BackupValidationResult.invalid('Habit at index $i is missing a colorValue.');
+      if (!habitMap.containsKey('colorValue') ||
+          habitMap['colorValue'] is! int) {
+        return BackupValidationResult.invalid(
+          'Habit at index $i is missing a colorValue.',
+        );
       }
-      if (!habitMap.containsKey('createdAt') || habitMap['createdAt'] is! String) {
-        return BackupValidationResult.invalid('Habit at index $i is missing a createdAt timestamp.');
+      if (!habitMap.containsKey('createdAt') ||
+          habitMap['createdAt'] is! String) {
+        return BackupValidationResult.invalid(
+          'Habit at index $i is missing a createdAt timestamp.',
+        );
       }
 
       try {
         final habit = Habit.fromJson(habitMap);
+        if (!seenIds.add(habit.id)) {
+          return BackupValidationResult.invalid(
+            'Habit at index $i repeats an id used by another habit.',
+          );
+        }
         parsedHabits.add(habit);
         totalLoggedDays += habit.completionHistory.length;
       } catch (e) {
-        return BackupValidationResult.invalid('Failed to parse habit at index $i: $e');
+        return BackupValidationResult.invalid(
+          'Failed to parse habit at index $i: $e',
+        );
       }
     }
 
@@ -179,7 +228,9 @@ class BackupService {
   }) async {
     final validation = validateBackupJson(rawJson);
     if (!validation.isValid) {
-      return BackupRestoreResult.failure(validation.error ?? 'Validation failed.');
+      return BackupRestoreResult.failure(
+        validation.error ?? 'Validation failed.',
+      );
     }
 
     try {

@@ -48,7 +48,10 @@ class _StatsScreenState extends State<StatsScreen> {
                 ),
                 const SizedBox(height: 12),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
                     borderRadius: BorderRadius.circular(12),
@@ -56,7 +59,11 @@ class _StatsScreenState extends State<StatsScreen> {
                   ),
                   child: const Row(
                     children: [
-                      Icon(Icons.calendar_today_rounded, size: 15, color: AppColors.textTertiary),
+                      Icon(
+                        Icons.calendar_today_rounded,
+                        size: 15,
+                        color: AppColors.textTertiary,
+                      ),
                       SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -90,11 +97,12 @@ class _StatsScreenState extends State<StatsScreen> {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
             sliver: SliverList.separated(
               itemCount: habits.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 14),
+              separatorBuilder: (_, _) => const SizedBox(height: 14),
               itemBuilder: (context, i) {
                 final habit = habits[i];
                 final selectedDate = _selectedDates[habit.id] ?? _today();
-                final displayedMonth = _displayedMonths[habit.id] ?? _currentMonth();
+                final displayedMonth =
+                    _displayedMonths[habit.id] ?? _currentMonth();
                 return _HabitStatsCard(
                   habit: habit,
                   range: _range,
@@ -170,10 +178,26 @@ class _HabitStatsCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(habit.name, style: Theme.of(context).textTheme.titleMedium),
-              Text(
-                '${habit.currentStreak} day streak',
-                style: TextStyle(color: habit.color, fontSize: 13, fontWeight: FontWeight.w600),
+              Expanded(
+                child: Text(
+                  habit.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Text(
+                  '${habit.currentStreak} day streak',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: habit.color,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ],
           ),
@@ -200,19 +224,25 @@ class _HabitStatsCard extends StatelessWidget {
                   child: Text(
                     _selectedDaySummary(),
                     style: TextStyle(
-                      color: habit.isCompletedOn(selectedDate) ? habit.color : AppColors.textSecondary,
+                      color: habit.isCompletedOn(selectedDate)
+                          ? habit.color
+                          : AppColors.textSecondary,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                if (!habit.isFuture(selectedDate) && !habit.isBeforeCreation(selectedDate))
+                if (!habit.isFuture(selectedDate) &&
+                    !habit.isBeforeCreation(selectedDate))
                   InkWell(
                     onTap: () => onDateSelected(selectedDate),
                     borderRadius: BorderRadius.circular(8),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       child: Text(
                         'Edit Log',
                         style: TextStyle(
@@ -274,7 +304,9 @@ class _RangeSelector extends StatelessWidget {
                 child: Text(
                   r.name[0].toUpperCase() + r.name.substring(1),
                   style: TextStyle(
-                    color: selected ? AppColors.textPrimary : AppColors.textTertiary,
+                    color: selected
+                        ? AppColors.textPrimary
+                        : AppColors.textTertiary,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     fontSize: 13,
                   ),
@@ -313,11 +345,16 @@ class _StatChip extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            Text(label, style: const TextStyle(color: AppColors.textTertiary, fontSize: 11)),
+            Text(
+              label,
+              style: const TextStyle(
+                color: AppColors.textTertiary,
+                fontSize: 11,
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 }
-

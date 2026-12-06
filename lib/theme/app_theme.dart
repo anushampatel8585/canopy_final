@@ -19,8 +19,8 @@ class AppTheme {
         onSurface: AppColors.textPrimary,
       ),
       canvasColor: AppColors.background,
-      splashColor: Colors.white.withOpacity(0.03),
-      highlightColor: Colors.white.withOpacity(0.02),
+      splashColor: Colors.white.withValues(alpha: 0.03),
+      highlightColor: Colors.white.withValues(alpha: 0.02),
       dividerColor: AppColors.border,
       textTheme: _textTheme,
       appBarTheme: AppBarTheme(
@@ -52,12 +52,12 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.surface,
-        indicatorColor: AppColors.aqua.withOpacity(0.16),
+        indicatorColor: AppColors.aqua.withValues(alpha: 0.16),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         height: 68,
-        labelTextStyle: MaterialStateProperty.resolveWith((states) {
-          final selected = states.contains(MaterialState.selected);
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
           return AppFonts.style(
             AppFontFamily.cleanSans,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
@@ -65,8 +65,8 @@ class AppTheme {
             color: selected ? AppColors.textPrimary : AppColors.textTertiary,
           );
         }),
-        iconTheme: MaterialStateProperty.resolveWith((states) {
-          final selected = states.contains(MaterialState.selected);
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
           return IconThemeData(
             color: selected ? AppColors.aqua : AppColors.textTertiary,
             size: 24,
@@ -85,18 +85,20 @@ class AppTheme {
           foregroundColor: Colors.black,
           elevation: 0,
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
         ),
       ),
       switchTheme: SwitchThemeData(
-        thumbColor: MaterialStateProperty.resolveWith(
-          (states) => states.contains(MaterialState.selected)
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
               ? AppColors.aqua
               : AppColors.textTertiary,
         ),
-        trackColor: MaterialStateProperty.resolveWith(
-          (states) => states.contains(MaterialState.selected)
-              ? AppColors.aqua.withOpacity(0.35)
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.aqua.withValues(alpha: 0.35)
               : AppColors.surfaceHigh,
         ),
       ),
@@ -109,22 +111,54 @@ class AppTheme {
 
   static TextTheme get _textTheme {
     return TextTheme(
-      displaySmall: AppFonts.style(AppFontFamily.modernSans,
-          fontWeight: FontWeight.w700, fontSize: 32, color: AppColors.textPrimary),
-      headlineSmall: AppFonts.style(AppFontFamily.modernSans,
-          fontWeight: FontWeight.w700, fontSize: 24, color: AppColors.textPrimary),
-      titleLarge: AppFonts.style(AppFontFamily.modernSans,
-          fontWeight: FontWeight.w600, fontSize: 18, color: AppColors.textPrimary),
-      titleMedium: AppFonts.style(AppFontFamily.cleanSans,
-          fontWeight: FontWeight.w600, fontSize: 16, color: AppColors.textPrimary),
-      bodyLarge: AppFonts.style(AppFontFamily.cleanSans,
-          fontWeight: FontWeight.w400, fontSize: 15, color: AppColors.textPrimary),
-      bodyMedium: AppFonts.style(AppFontFamily.cleanSans,
-          fontWeight: FontWeight.w400, fontSize: 14, color: AppColors.textSecondary),
-      bodySmall: AppFonts.style(AppFontFamily.cleanSans,
-          fontWeight: FontWeight.w400, fontSize: 12, color: AppColors.textTertiary),
-      labelLarge: AppFonts.style(AppFontFamily.cleanSans,
-          fontWeight: FontWeight.w600, fontSize: 14, color: AppColors.textPrimary),
+      displaySmall: AppFonts.style(
+        AppFontFamily.modernSans,
+        fontWeight: FontWeight.w700,
+        fontSize: 32,
+        color: AppColors.textPrimary,
+      ),
+      headlineSmall: AppFonts.style(
+        AppFontFamily.modernSans,
+        fontWeight: FontWeight.w700,
+        fontSize: 24,
+        color: AppColors.textPrimary,
+      ),
+      titleLarge: AppFonts.style(
+        AppFontFamily.modernSans,
+        fontWeight: FontWeight.w600,
+        fontSize: 18,
+        color: AppColors.textPrimary,
+      ),
+      titleMedium: AppFonts.style(
+        AppFontFamily.cleanSans,
+        fontWeight: FontWeight.w600,
+        fontSize: 16,
+        color: AppColors.textPrimary,
+      ),
+      bodyLarge: AppFonts.style(
+        AppFontFamily.cleanSans,
+        fontWeight: FontWeight.w400,
+        fontSize: 15,
+        color: AppColors.textPrimary,
+      ),
+      bodyMedium: AppFonts.style(
+        AppFontFamily.cleanSans,
+        fontWeight: FontWeight.w400,
+        fontSize: 14,
+        color: AppColors.textSecondary,
+      ),
+      bodySmall: AppFonts.style(
+        AppFontFamily.cleanSans,
+        fontWeight: FontWeight.w400,
+        fontSize: 12,
+        color: AppColors.textTertiary,
+      ),
+      labelLarge: AppFonts.style(
+        AppFontFamily.cleanSans,
+        fontWeight: FontWeight.w600,
+        fontSize: 14,
+        color: AppColors.textPrimary,
+      ),
     );
   }
 }

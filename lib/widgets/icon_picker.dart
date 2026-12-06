@@ -30,8 +30,10 @@ class _IconPickerState extends State<IconPicker> {
       final matches = _query.isEmpty
           ? options
           : options
-              .where((o) => o.label.toLowerCase().contains(_query.toLowerCase()))
-              .toList();
+                .where(
+                  (o) => o.label.toLowerCase().contains(_query.toLowerCase()),
+                )
+                .toList();
       if (matches.isNotEmpty) filtered[category] = matches;
     });
 
@@ -44,7 +46,10 @@ class _IconPickerState extends State<IconPicker> {
           decoration: InputDecoration(
             hintText: 'Search icons...',
             hintStyle: const TextStyle(color: AppColors.textTertiary),
-            prefixIcon: const Icon(Icons.search_rounded, color: AppColors.textTertiary),
+            prefixIcon: const Icon(
+              Icons.search_rounded,
+              color: AppColors.textTertiary,
+            ),
             filled: true,
             fillColor: AppColors.surfaceHigh,
             border: OutlineInputBorder(
@@ -59,7 +64,10 @@ class _IconPickerState extends State<IconPicker> {
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
             child: Center(
-              child: Text('No icons found', style: TextStyle(color: AppColors.textTertiary)),
+              child: Text(
+                'No icons found',
+                style: TextStyle(color: AppColors.textTertiary),
+              ),
             ),
           )
         else
@@ -92,17 +100,21 @@ class _IconPickerState extends State<IconPicker> {
                           height: 52,
                           decoration: BoxDecoration(
                             color: selected
-                                ? widget.accentColor.withOpacity(0.18)
+                                ? widget.accentColor.withValues(alpha: 0.18)
                                 : AppColors.surfaceHigh,
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
-                              color: selected ? widget.accentColor : AppColors.border,
+                              color: selected
+                                  ? widget.accentColor
+                                  : AppColors.border,
                               width: selected ? 1.6 : 1,
                             ),
                           ),
                           child: Icon(
                             option.icon,
-                            color: selected ? widget.accentColor : AppColors.textSecondary,
+                            color: selected
+                                ? widget.accentColor
+                                : AppColors.textSecondary,
                             size: 22,
                           ),
                         ),

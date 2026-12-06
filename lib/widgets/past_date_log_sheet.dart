@@ -9,13 +9,13 @@ class PastDateLogSheet extends StatelessWidget {
   final Habit habit;
   final DateTime date;
 
-  const PastDateLogSheet({
-    super.key,
-    required this.habit,
-    required this.date,
-  });
+  const PastDateLogSheet({super.key, required this.habit, required this.date});
 
-  static Future<void> show(BuildContext context, {required Habit habit, required DateTime date}) {
+  static Future<void> show(
+    BuildContext context, {
+    required Habit habit,
+    required DateTime date,
+  }) {
     return showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.surface,
@@ -29,15 +29,33 @@ class PastDateLogSheet extends StatelessWidget {
 
   String _formattedDate(DateTime d) {
     const weekdays = [
-      'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
     ];
     const months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
     final now = DateTime.now();
-    final isToday = d.year == now.year && d.month == now.month && d.day == now.day;
-    final dateStr = '${weekdays[d.weekday - 1]}, ${months[d.month - 1]} ${d.day}';
+    final isToday =
+        d.year == now.year && d.month == now.month && d.day == now.day;
+    final dateStr =
+        '${weekdays[d.weekday - 1]}, ${months[d.month - 1]} ${d.day}';
     return isToday ? 'Today • $dateStr' : dateStr;
   }
 
@@ -52,7 +70,10 @@ class PastDateLogSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     // Watch repository to reactively update the sheet if values change
     final habits = context.watch<HabitRepository>().habits;
-    final currentHabit = habits.firstWhere((h) => h.id == habit.id, orElse: () => habit);
+    final currentHabit = habits.firstWhere(
+      (h) => h.id == habit.id,
+      orElse: () => habit,
+    );
     final isCompleted = currentHabit.isCompletedOn(date);
     final progress = currentHabit.progressFor(date);
     final hasEntry = currentHabit.entryFor(date) != null;
@@ -85,18 +106,28 @@ class PastDateLogSheet extends StatelessWidget {
                     color: color.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Icon(IconRegistry.iconFor(currentHabit.iconKey), color: color, size: 22),
+                  child: Icon(
+                    IconRegistry.iconFor(currentHabit.iconKey),
+                    color: color,
+                    size: 22,
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(currentHabit.name, style: Theme.of(context).textTheme.titleMedium),
+                      Text(
+                        currentHabit.name,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
                       const SizedBox(height: 2),
                       Text(
                         _formattedDate(date),
-                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 13,
+                        ),
                       ),
                     ],
                   ),
@@ -113,7 +144,13 @@ class PastDateLogSheet extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  _buildControls(context, currentHabit, progress, isCompleted, color),
+                  _buildControls(
+                    context,
+                    currentHabit,
+                    progress,
+                    isCompleted,
+                    color,
+                  ),
                 ],
               ),
             ),
@@ -127,10 +164,15 @@ class PastDateLogSheet extends StatelessWidget {
                         foregroundColor: AppColors.textSecondary,
                         side: const BorderSide(color: AppColors.border),
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
                       onPressed: () {
-                        context.read<HabitRepository>().removeProgress(currentHabit.id, date);
+                        context.read<HabitRepository>().removeProgress(
+                          currentHabit.id,
+                          date,
+                        );
                       },
                       child: const Text('Clear log'),
                     ),
@@ -166,14 +208,19 @@ class PastDateLogSheet extends StatelessWidget {
     bool isCompleted,
     Color color,
   ) {
-    if (habit.goalType == GoalType.count || habit.goalType == GoalType.duration) {
+    if (habit.goalType == GoalType.count ||
+        habit.goalType == GoalType.duration) {
       final isDuration = habit.goalType == GoalType.duration;
       final step = isDuration ? 15.0 : 1.0;
       final target = habit.targetValue ?? 0;
       final unit = habit.targetUnit ?? '';
 
-      final displayCurrent = isDuration ? _formatMinutes(progress) : '${progress.toInt()}';
-      final displayTarget = isDuration ? _formatMinutes(target) : '${target.toInt()} $unit';
+      final displayCurrent = isDuration
+          ? _formatMinutes(progress)
+          : '${progress.toInt()}';
+      final displayTarget = isDuration
+          ? _formatMinutes(target)
+          : '${target.toInt()} $unit';
 
       return Column(
         children: [
@@ -206,14 +253,16 @@ class PastDateLogSheet extends StatelessWidget {
                 icon: Icons.remove_rounded,
                 color: color,
                 onTap: () {
-                  final newProgress = (progress - step).clamp(0.0, double.infinity).toDouble();
+                  final newProgress = (progress - step)
+                      .clamp(0.0, double.infinity)
+                      .toDouble();
                   final nowCompleted = target > 0 && newProgress >= target;
                   context.read<HabitRepository>().setProgress(
-                        habit.id,
-                        date,
-                        progressValue: newProgress,
-                        completed: nowCompleted,
-                      );
+                    habit.id,
+                    date,
+                    progressValue: newProgress,
+                    completed: nowCompleted,
+                  );
                 },
               ),
               const SizedBox(width: 24),
@@ -225,11 +274,11 @@ class PastDateLogSheet extends StatelessWidget {
                   final newProgress = (progress + step).toDouble();
                   final nowCompleted = target > 0 && newProgress >= target;
                   context.read<HabitRepository>().setProgress(
-                        habit.id,
-                        date,
-                        progressValue: newProgress,
-                        completed: nowCompleted,
-                      );
+                    habit.id,
+                    date,
+                    progressValue: newProgress,
+                    completed: nowCompleted,
+                  );
                 },
               ),
             ],
@@ -243,11 +292,11 @@ class PastDateLogSheet extends StatelessWidget {
       onTap: () {
         final nowCompleted = !isCompleted;
         context.read<HabitRepository>().setProgress(
-              habit.id,
-              date,
-              progressValue: nowCompleted ? 1.0 : 0.0,
-              completed: nowCompleted,
-            );
+          habit.id,
+          date,
+          progressValue: nowCompleted ? 1.0 : 0.0,
+          completed: nowCompleted,
+        );
       },
       borderRadius: BorderRadius.circular(12),
       child: Container(

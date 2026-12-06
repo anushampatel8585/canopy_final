@@ -6,6 +6,7 @@ import '../services/notification_service.dart';
 import '../services/settings_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/backup_dialog.dart';
+import 'tutorial_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -22,76 +23,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late bool _remindersEnabled;
   late bool _missedHabitAlerts;
   late String _eveningCheckinTime;
-  late bool _animationsEnabled;
-  late bool _hapticsEnabled;
 
   @override
   void initState() {
     super.initState();
+    _readSettings();
+    // Settings can change elsewhere (restore from backup, per-habit reminder
+    // switch); keep this screen in sync instead of showing stale values.
+    _settings.addListener(_onSettingsChanged);
+  }
+
+  @override
+  void dispose() {
+    _settings.removeListener(_onSettingsChanged);
+    super.dispose();
+  }
+
+  void _readSettings() {
     _userName = _settings.userName;
     _remindersEnabled = _settings.remindersEnabled;
     _missedHabitAlerts = _settings.missedHabitAlertsEnabled;
     _eveningCheckinTime = _settings.eveningCheckinTime;
-    _animationsEnabled = _settings.animationsEnabled;
-    _hapticsEnabled = _settings.hapticsEnabled;
+  }
+
+  void _onSettingsChanged() {
+    if (!mounted) return;
+    setState(_readSettings);
   }
 
   Future<void> _editUserName() async {
-    final controller = TextEditingController(text: _userName);
     final newName = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surfaceElevated,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: AppColors.border),
-        ),
-        title: const Text(
-          'Edit Name',
-          style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold),
-        ),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          style: const TextStyle(color: AppColors.textPrimary),
-          decoration: InputDecoration(
-            hintText: 'Enter your name',
-            hintStyle: const TextStyle(color: AppColors.textTertiary),
-            filled: true,
-            fillColor: AppColors.surface,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.border),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.aqua),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.aqua,
-              foregroundColor: Colors.black,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+      builder: (dialogContext) => _EditNameDialog(initialName: _userName),
     );
 
     if (newName != null && mounted) {
       await _settings.setUserName(newName);
-      setState(() {
-        _userName = _settings.userName;
-      });
     }
   }
 
@@ -126,7 +93,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               surface: AppColors.surfaceElevated,
               onSurface: AppColors.textPrimary,
             ),
-            dialogBackgroundColor: AppColors.surfaceElevated,
+            dialogTheme: const DialogThemeData(
+              backgroundColor: AppColors.surfaceElevated,
+            ),
           ),
           child: child!,
         );
@@ -139,9 +108,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final newTime = '$hourStr:$minuteStr';
 
       await _settings.setEveningCheckinTime(newTime);
-      setState(() {
-        _eveningCheckinTime = newTime;
-      });
+      if (!mounted) return;
 
       // Reschedule missed-habit check-in notification with new time
       final habits = context.read<HabitRepository>().habits;
@@ -150,7 +117,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Evening check-in updated to ${_formatTimeDisplay(context, newTime)}'),
+            content: Text(
+              'Evening check-in updated to ${_formatTimeDisplay(context, newTime)}',
+            ),
             backgroundColor: AppColors.surfaceHigh,
           ),
         );
@@ -161,11 +130,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _onToggleReminders(bool value) async {
     if (value) {
       final granted = await _notifications.requestNotificationPermission();
-      await _notifications.requestExactAlarmPermission();
       if (!granted && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Device notification permissions are disabled. Please enable notifications in device settings to receive alerts.'),
+            content: Text(
+              'Device notification permissions are disabled. Please enable notifications in device settings to receive alerts.',
+            ),
             backgroundColor: AppColors.rose,
             duration: Duration(seconds: 4),
           ),
@@ -188,11 +158,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _onToggleMissedHabits(bool value) async {
     if (value) {
       final granted = await _notifications.requestNotificationPermission();
-      await _notifications.requestExactAlarmPermission();
       if (!granted && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Device notification permissions are disabled. Please enable notifications in device settings to receive alerts.'),
+            content: Text(
+              'Device notification permissions are disabled. Please enable notifications in device settings to receive alerts.',
+            ),
             backgroundColor: AppColors.rose,
             duration: Duration(seconds: 4),
           ),
@@ -215,7 +186,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!granted && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Device notification permissions are disabled. Please enable notifications in device settings to receive alerts.'),
+          content: Text(
+            'Device notification permissions are disabled. Please enable notifications in device settings to receive alerts.',
+          ),
           backgroundColor: AppColors.rose,
         ),
       );
@@ -226,7 +199,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Test notification sent! Check your notification tray.'),
+          content: Text(
+            'Test notification sent! Check your notification tray.',
+          ),
           backgroundColor: AppColors.surfaceHigh,
         ),
       );
@@ -258,31 +233,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ),
         _SettingsSection(
-          title: 'Appearance & Feedback',
-          children: [
-            _SettingsSwitchTile(
-              icon: Icons.auto_awesome_rounded,
-              title: 'Animations',
-              subtitle: 'Subtle motion throughout CANOPY',
-              value: _animationsEnabled,
-              onChanged: (v) async {
-                setState(() => _animationsEnabled = v);
-                await _settings.setAnimationsEnabled(v);
-              },
-            ),
-            _SettingsSwitchTile(
-              icon: Icons.vibration_rounded,
-              title: 'Haptic feedback',
-              subtitle: 'Tactile response when logging habits',
-              value: _hapticsEnabled,
-              onChanged: (v) async {
-                setState(() => _hapticsEnabled = v);
-                await _settings.setHapticsEnabled(v);
-              },
-            ),
-          ],
-        ),
-        _SettingsSection(
           title: 'Notifications',
           children: [
             _SettingsSwitchTile(
@@ -307,13 +257,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: _pickEveningCheckinTime,
             ),
             ListTile(
-              leading: const Icon(Icons.notifications_active_outlined, color: AppColors.aqua),
+              leading: const Icon(
+                Icons.notifications_active_outlined,
+                color: AppColors.aqua,
+              ),
               title: const Text('Send test notification'),
               subtitle: const Text(
                 'Tap to verify sound and banner alerts',
                 style: TextStyle(color: AppColors.textTertiary),
               ),
-              trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textTertiary),
+              trailing: const Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 14,
+                color: AppColors.textTertiary,
+              ),
               onTap: _sendTestNotification,
             ),
           ],
@@ -349,6 +306,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _SettingsSection(
           title: 'General',
           children: [
+            _SettingsActionTile(
+              icon: Icons.school_outlined,
+              title: 'How to use ${AppConfig.appName}',
+              subtitle: 'A one-minute tour of every feature',
+              trailingIcon: Icons.arrow_forward_ios_rounded,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (ctx) =>
+                      TutorialScreen(onFinished: () => Navigator.of(ctx).pop()),
+                ),
+              ),
+            ),
             _SettingsTile(
               icon: Icons.info_outline_rounded,
               title: 'About ${AppConfig.appName}',
@@ -359,7 +328,96 @@ class _SettingsScreenState extends State<SettingsScreen> {
               title: 'App version',
               subtitle: AppConfig.appVersion,
             ),
+            _SettingsActionTile(
+              icon: Icons.description_outlined,
+              title: 'Open-source licenses',
+              subtitle: 'Fonts and libraries used by CANOPY',
+              trailingIcon: Icons.arrow_forward_ios_rounded,
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: AppConfig.appName,
+                applicationVersion: AppConfig.appVersion,
+              ),
+            ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+class _EditNameDialog extends StatefulWidget {
+  final String initialName;
+  const _EditNameDialog({required this.initialName});
+
+  @override
+  State<_EditNameDialog> createState() => _EditNameDialogState();
+}
+
+class _EditNameDialogState extends State<_EditNameDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialName,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppColors.surfaceElevated,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      title: const Text(
+        'Edit Name',
+        style: TextStyle(
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: SettingsService.maxUserNameLength,
+        style: const TextStyle(color: AppColors.textPrimary),
+        decoration: InputDecoration(
+          hintText: 'Enter your name',
+          hintStyle: const TextStyle(color: AppColors.textTertiary),
+          filled: true,
+          fillColor: AppColors.surface,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: AppColors.border),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: AppColors.aqua),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text(
+            'Cancel',
+            style: TextStyle(color: AppColors.textSecondary),
+          ),
+        ),
+        ElevatedButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.aqua,
+            foregroundColor: Colors.black,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+          child: const Text('Save'),
         ),
       ],
     );
@@ -409,14 +467,21 @@ class _SettingsTile extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
-  const _SettingsTile({required this.icon, required this.title, required this.subtitle});
+  const _SettingsTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
 
   @override
   Widget build(BuildContext context) {
     return ListTile(
       leading: Icon(icon, color: AppColors.textSecondary),
       title: Text(title),
-      subtitle: Text(subtitle, style: const TextStyle(color: AppColors.textTertiary)),
+      subtitle: Text(
+        subtitle,
+        style: const TextStyle(color: AppColors.textTertiary),
+      ),
     );
   }
 }
@@ -448,7 +513,10 @@ class _SettingsActionTile extends StatelessWidget {
         title,
         style: TextStyle(color: titleColor ?? AppColors.textPrimary),
       ),
-      subtitle: Text(subtitle, style: const TextStyle(color: AppColors.textTertiary)),
+      subtitle: Text(
+        subtitle,
+        style: const TextStyle(color: AppColors.textTertiary),
+      ),
       trailing: Icon(trailingIcon, size: 14, color: AppColors.textTertiary),
       onTap: onTap,
     );
@@ -475,7 +543,10 @@ class _SettingsSwitchTile extends StatelessWidget {
     return SwitchListTile(
       secondary: Icon(icon, color: AppColors.textSecondary),
       title: Text(title),
-      subtitle: Text(subtitle, style: const TextStyle(color: AppColors.textTertiary)),
+      subtitle: Text(
+        subtitle,
+        style: const TextStyle(color: AppColors.textTertiary),
+      ),
       value: value,
       onChanged: onChanged,
     );

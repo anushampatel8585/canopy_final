@@ -12,7 +12,11 @@ void main() {
       const habitId = 'test-habit-123';
       const timeString = '08:30';
 
-      final id = NotificationService.generateNotificationId(habitId, timeString, 0);
+      final id = NotificationService.generateNotificationId(
+        habitId,
+        timeString,
+        0,
+      );
 
       expect(id, isNonNegative);
       expect(id, lessThanOrEqualTo(0x7FFFFFFF));
@@ -31,10 +35,26 @@ void main() {
     test('different times and weekdays produce distinct notification IDs', () {
       const habitId = 'habit-xyz';
 
-      final idMorning = NotificationService.generateNotificationId(habitId, '08:00', 0);
-      final idEvening = NotificationService.generateNotificationId(habitId, '20:00', 0);
-      final idMonday = NotificationService.generateNotificationId(habitId, '08:00', 1);
-      final idTuesday = NotificationService.generateNotificationId(habitId, '08:00', 2);
+      final idMorning = NotificationService.generateNotificationId(
+        habitId,
+        '08:00',
+        0,
+      );
+      final idEvening = NotificationService.generateNotificationId(
+        habitId,
+        '20:00',
+        0,
+      );
+      final idMonday = NotificationService.generateNotificationId(
+        habitId,
+        '08:00',
+        1,
+      );
+      final idTuesday = NotificationService.generateNotificationId(
+        habitId,
+        '08:00',
+        2,
+      );
 
       final idSet = {idMorning, idEvening, idMonday, idTuesday};
       expect(idSet.length, equals(4));

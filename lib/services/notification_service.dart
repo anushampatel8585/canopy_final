@@ -7,6 +7,9 @@ import 'package:timezone/timezone.dart' as tz;
 import '../models/habit.dart';
 import 'settings_service.dart';
 
+/// Reminders use inexact scheduling on purpose: it needs no special
+/// permission (exact alarms are denied by default on Android 14+ and are a
+/// Play-restricted permission) and may fire a few minutes late in Doze.
 class NotificationService {
   NotificationService();
 
@@ -33,6 +36,42 @@ class NotificationService {
     return hash;
   }
 
+  /// Older IANA ids that Android may still report but that the `timezone`
+  /// package's database does not contain (e.g. "Asia/Calcutta" on Indian
+  /// devices, which previously fell back to UTC and shifted reminders by 5.5 h).
+  @visibleForTesting
+  static const Map<String, String> timeZoneAliases = <String, String>{
+    'Asia/Calcutta': 'Asia/Kolkata',
+    'Asia/Saigon': 'Asia/Ho_Chi_Minh',
+    'Asia/Katmandu': 'Asia/Kathmandu',
+    'Europe/Kiev': 'Europe/Kyiv',
+    'Asia/Dacca': 'Asia/Dhaka',
+    'Asia/Thimbu': 'Asia/Thimphu',
+    'Asia/Ulan_Bator': 'Asia/Ulaanbaatar',
+    'Pacific/Samoa': 'Pacific/Pago_Pago',
+    'Atlantic/Faeroe': 'Atlantic/Faroe',
+  };
+
+  /// Finds the best location for [name]: exact, then alias, then any zone
+  /// whose current UTC offset equals [fallbackOffset] (default: the device's),
+  /// and finally UTC.
+  @visibleForTesting
+  static tz.Location resolveLocation(String name, {Duration? fallbackOffset}) {
+    for (final candidate in <String>[name, timeZoneAliases[name] ?? '']) {
+      if (candidate.isEmpty) continue;
+      try {
+        return tz.getLocation(candidate);
+      } catch (_) {}
+    }
+    final offsetMs =
+        (fallbackOffset ?? DateTime.now().timeZoneOffset).inMilliseconds;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (final location in tz.timeZoneDatabase.locations.values) {
+      if (location.timeZone(now).offset == offsetMs) return location;
+    }
+    return tz.UTC;
+  }
+
   Future<void> init() async {
     if (_initialized) return;
 
@@ -43,7 +82,7 @@ class NotificationService {
       final String timeZoneName = timeZoneInfo.identifier;
 
       try {
-        tz.setLocalLocation(tz.getLocation(timeZoneName));
+        tz.setLocalLocation(resolveLocation(timeZoneName));
       } catch (e) {
         debugPrint('Could not set timezone "$timeZoneName": $e');
       }
@@ -55,9 +94,7 @@ class NotificationService {
         AndroidInitializationSettings('@mipmap/ic_launcher');
 
     const InitializationSettings initializationSettings =
-        InitializationSettings(
-      android: androidSettings,
-    );
+        InitializationSettings(android: androidSettings);
 
     try {
       await _notifications.initialize(
@@ -81,36 +118,16 @@ class NotificationService {
       return false;
     }
 
-    final AndroidFlutterLocalNotificationsPlugin? androidPlugin =
-        _notifications.resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
+    final AndroidFlutterLocalNotificationsPlugin? androidPlugin = _notifications
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
 
     if (androidPlugin == null) {
       return false;
     }
 
-    final bool? granted =
-        await androidPlugin.requestNotificationsPermission();
-
-    return granted ?? false;
-  }
-
-  Future<bool> requestExactAlarmPermission() async {
-    await init();
-
-    if (!_platformAvailable) {
-      return false;
-    }
-
-    final AndroidFlutterLocalNotificationsPlugin? androidPlugin =
-        _notifications.resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
-
-    if (androidPlugin == null) {
-      return false;
-    }
-
-    final bool? granted = await androidPlugin.requestExactAlarmsPermission();
+    final bool? granted = await androidPlugin.requestNotificationsPermission();
 
     return granted ?? false;
   }
@@ -125,15 +142,16 @@ class NotificationService {
 
     const AndroidNotificationDetails androidDetails =
         AndroidNotificationDetails(
-      'canopy_test_channel',
-      'CANOPY Test Notifications',
-      channelDescription: 'Test notifications from CANOPY.',
-      importance: Importance.high,
-      priority: Priority.high,
-    );
+          'canopy_test_channel',
+          'CANOPY Test Notifications',
+          channelDescription: 'Test notifications from CANOPY.',
+          importance: Importance.high,
+          priority: Priority.high,
+        );
 
-    const NotificationDetails notificationDetails =
-        NotificationDetails(android: androidDetails);
+    const NotificationDetails notificationDetails = NotificationDetails(
+      android: androidDetails,
+    );
 
     await _notifications.show(
       999999,
@@ -168,21 +186,14 @@ class NotificationService {
       case FrequencyType.specificDays:
         for (final int weekday in habit.selectedDays) {
           for (final String timeString in habit.reminderTimes) {
-            await _scheduleWeeklyHabitReminder(
-              habit,
-              timeString,
-              weekday,
-            );
+            await _scheduleWeeklyHabitReminder(habit, timeString, weekday);
           }
         }
         break;
 
       case FrequencyType.daily:
         for (final String timeString in habit.reminderTimes) {
-          await _scheduleDailyHabitReminder(
-            habit,
-            timeString,
-          );
+          await _scheduleDailyHabitReminder(habit, timeString);
         }
         break;
 
@@ -218,11 +229,7 @@ class NotificationService {
       return;
     }
 
-    final int notificationId = generateNotificationId(
-      habit.id,
-      timeString,
-      0,
-    );
+    final int notificationId = generateNotificationId(habit.id, timeString, 0);
 
     final tz.TZDateTime now = tz.TZDateTime.now(tz.local);
 
@@ -236,20 +243,29 @@ class NotificationService {
     );
 
     if (!scheduledDate.isAfter(now)) {
-      scheduledDate = scheduledDate.add(const Duration(days: 1));
+      // Calendar arithmetic (not +24h) so DST changes cannot shift the time.
+      scheduledDate = tz.TZDateTime(
+        tz.local,
+        scheduledDate.year,
+        scheduledDate.month,
+        scheduledDate.day + 1,
+        hour,
+        minute,
+      );
     }
 
     const AndroidNotificationDetails androidDetails =
         AndroidNotificationDetails(
-      'canopy_habit_reminders',
-      'CANOPY Habit Reminders',
-      channelDescription: 'Reminders for CANOPY habits.',
-      importance: Importance.high,
-      priority: Priority.high,
-    );
+          'canopy_habit_reminders',
+          'CANOPY Habit Reminders',
+          channelDescription: 'Reminders for CANOPY habits.',
+          importance: Importance.high,
+          priority: Priority.high,
+        );
 
-    const NotificationDetails notificationDetails =
-        NotificationDetails(android: androidDetails);
+    const NotificationDetails notificationDetails = NotificationDetails(
+      android: androidDetails,
+    );
 
     await _notifications.zonedSchedule(
       notificationId,
@@ -257,7 +273,7 @@ class NotificationService {
       'Time to work on your habit.',
       scheduledDate,
       notificationDetails,
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.time,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
@@ -314,20 +330,28 @@ class NotificationService {
     );
 
     if (!scheduledDate.isAfter(now)) {
-      scheduledDate = scheduledDate.add(const Duration(days: 7));
+      scheduledDate = tz.TZDateTime(
+        tz.local,
+        scheduledDate.year,
+        scheduledDate.month,
+        scheduledDate.day + 7,
+        hour,
+        minute,
+      );
     }
 
     const AndroidNotificationDetails androidDetails =
         AndroidNotificationDetails(
-      'canopy_habit_reminders',
-      'CANOPY Habit Reminders',
-      channelDescription: 'Reminders for CANOPY habits.',
-      importance: Importance.high,
-      priority: Priority.high,
-    );
+          'canopy_habit_reminders',
+          'CANOPY Habit Reminders',
+          channelDescription: 'Reminders for CANOPY habits.',
+          importance: Importance.high,
+          priority: Priority.high,
+        );
 
-    const NotificationDetails notificationDetails =
-        NotificationDetails(android: androidDetails);
+    const NotificationDetails notificationDetails = NotificationDetails(
+      android: androidDetails,
+    );
 
     await _notifications.zonedSchedule(
       notificationId,
@@ -335,7 +359,7 @@ class NotificationService {
       'Time to work on your habit.',
       scheduledDate,
       notificationDetails,
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
@@ -350,17 +374,15 @@ class NotificationService {
     }
 
     for (final String timeString in habit.reminderTimes) {
-      final int dailyId = generateNotificationId(
-        habit.id,
-        timeString,
-        0,
-      );
+      final int dailyId = generateNotificationId(habit.id, timeString, 0);
 
       await _notifications.cancel(dailyId);
 
-      for (int weekday = DateTime.monday;
-          weekday <= DateTime.sunday;
-          weekday++) {
+      for (
+        int weekday = DateTime.monday;
+        weekday <= DateTime.sunday;
+        weekday++
+      ) {
         final int weeklyId = generateNotificationId(
           habit.id,
           timeString,
@@ -397,7 +419,12 @@ class NotificationService {
     }
 
     for (final Habit habit in habits) {
-      await scheduleHabitReminders(habit);
+      try {
+        await scheduleHabitReminders(habit);
+      } catch (e) {
+        // One habit failing to schedule must not stop the others.
+        debugPrint('Could not schedule reminders for "${habit.name}": $e');
+      }
     }
   }
 
@@ -444,8 +471,12 @@ class NotificationService {
     if (timeParts.length != 2) return;
     final hour = int.tryParse(timeParts[0]);
     final minute = int.tryParse(timeParts[1]);
-    if (hour == null || minute == null ||
-        hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+    if (hour == null ||
+        minute == null ||
+        hour < 0 ||
+        hour > 23 ||
+        minute < 0 ||
+        minute > 59) {
       return;
     }
 
@@ -462,39 +493,46 @@ class NotificationService {
       return;
     }
 
-    final names = incompleteHabits.take(3).map((habit) => habit.name).join(', ');
-    final remaining = incompleteHabits.length - incompleteHabits.length.clamp(0, 3);
+    final names = incompleteHabits
+        .take(3)
+        .map((habit) => habit.name)
+        .join(', ');
+    final remaining =
+        incompleteHabits.length - incompleteHabits.length.clamp(0, 3);
     final String body = remaining > 0
         ? '$names and $remaining more still need attention today.'
         : 'Still to complete: $names';
 
     const AndroidNotificationDetails androidDetails =
         AndroidNotificationDetails(
-      'canopy_missed_habits',
-      'CANOPY Missed Habit Alerts',
-      channelDescription: 'Evening reminders for incomplete CANOPY habits.',
-      importance: Importance.high,
-      priority: Priority.high,
+          'canopy_missed_habits',
+          'CANOPY Missed Habit Alerts',
+          channelDescription: 'Evening reminders for incomplete CANOPY habits.',
+          importance: Importance.high,
+          priority: Priority.high,
+        );
+
+    const NotificationDetails notificationDetails = NotificationDetails(
+      android: androidDetails,
     );
 
-    const NotificationDetails notificationDetails =
-        NotificationDetails(android: androidDetails);
-
-    await _notifications.zonedSchedule(
-      _missedHabitCheckinId,
-      'CANOPY Check-in',
-      body,
-      scheduledDate,
-      notificationDetails,
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
-    );
+    try {
+      await _notifications.zonedSchedule(
+        _missedHabitCheckinId,
+        'CANOPY Check-in',
+        body,
+        scheduledDate,
+        notificationDetails,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+      );
+    } catch (e) {
+      debugPrint('Could not schedule the evening check-in: $e');
+    }
   }
 
   void _onNotificationResponse(NotificationResponse response) {
-    debugPrint(
-      'Notification tapped. Payload: ${response.payload}',
-    );
+    debugPrint('Notification tapped. Payload: ${response.payload}');
   }
 }

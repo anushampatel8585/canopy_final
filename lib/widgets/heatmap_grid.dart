@@ -39,7 +39,7 @@ class HeatmapGrid extends StatelessWidget {
   Widget _buildWeekView() {
     final today = _normalized(DateTime.now());
     // Last 7 days ending today
-    final days = List.generate(7, (i) => today.subtract(Duration(days: 6 - i)));
+    final days = List.generate(7, (i) => addCalendarDays(today, -(6 - i)));
     const weekdayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
     return Row(
@@ -72,7 +72,20 @@ class HeatmapGrid extends StatelessWidget {
     final leading = firstDay.weekday - DateTime.monday;
     final totalCells = ((leading + daysInMonth + 6) ~/ 7) * 7;
     const weekdayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const monthNames = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -81,31 +94,85 @@ class HeatmapGrid extends StatelessWidget {
           children: [
             IconButton(
               visualDensity: VisualDensity.compact,
-              onPressed: onMonthChanged == null ? null : () => onMonthChanged!(DateTime(month.year, month.month - 1, 1)),
-              icon: const Icon(Icons.chevron_left, color: AppColors.textSecondary),
+              onPressed: onMonthChanged == null
+                  ? null
+                  : () => onMonthChanged!(
+                      DateTime(month.year, month.month - 1, 1),
+                    ),
+              icon: const Icon(
+                Icons.chevron_left,
+                color: AppColors.textSecondary,
+              ),
             ),
-            Expanded(child: Center(child: Text('${monthNames[month.month - 1]} ${month.year}', style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600)))),
+            Expanded(
+              child: Center(
+                child: Text(
+                  '${monthNames[month.month - 1]} ${month.year}',
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
             IconButton(
               visualDensity: VisualDensity.compact,
-              onPressed: onMonthChanged == null || (month.year == DateTime.now().year && month.month >= DateTime.now().month) ? null : () => onMonthChanged!(DateTime(month.year, month.month + 1, 1)),
-              icon: const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+              onPressed:
+                  onMonthChanged == null ||
+                      (month.year == DateTime.now().year &&
+                          month.month >= DateTime.now().month)
+                  ? null
+                  : () => onMonthChanged!(
+                      DateTime(month.year, month.month + 1, 1),
+                    ),
+              icon: const Icon(
+                Icons.chevron_right,
+                color: AppColors.textSecondary,
+              ),
             ),
           ],
         ),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: weekdayLabels.map((label) => SizedBox(width: 32, child: Center(child: Text(label, style: const TextStyle(color: AppColors.textTertiary, fontSize: 10, fontWeight: FontWeight.w500))))).toList(),
+          children: weekdayLabels
+              .map(
+                (label) => SizedBox(
+                  width: 32,
+                  child: Center(
+                    child: Text(
+                      label,
+                      style: const TextStyle(
+                        color: AppColors.textTertiary,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ),
+              )
+              .toList(),
         ),
         const SizedBox(height: 6),
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 7, mainAxisSpacing: 6, crossAxisSpacing: 6, childAspectRatio: 1),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 7,
+            mainAxisSpacing: 6,
+            crossAxisSpacing: 6,
+            childAspectRatio: 1,
+          ),
           itemCount: totalCells,
           itemBuilder: (context, i) {
             final dayNumber = i - leading + 1;
-            if (dayNumber < 1 || dayNumber > daysInMonth) return const SizedBox.shrink();
-            return _buildCell(DateTime(month.year, month.month, dayNumber), size: 32, showDayNumber: true);
+            if (dayNumber < 1 || dayNumber > daysInMonth) {
+              return const SizedBox.shrink();
+            }
+            return _buildCell(
+              DateTime(month.year, month.month, dayNumber),
+              size: 32,
+              showDayNumber: true,
+            );
           },
         ),
       ],
@@ -114,9 +181,12 @@ class HeatmapGrid extends StatelessWidget {
 
   Widget _buildYearView() {
     final today = _normalized(DateTime.now());
-    // 14 weeks = 98 days
-    const totalDays = 98;
-    final days = List.generate(totalDays, (i) => today.subtract(Duration(days: totalDays - 1 - i)));
+    // 52 weeks = 364 days, so the "Year" range really shows a year.
+    const totalDays = 364;
+    final days = List.generate(
+      totalDays,
+      (i) => addCalendarDays(today, -(totalDays - 1 - i)),
+    );
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -142,13 +212,18 @@ class HeatmapGrid extends StatelessWidget {
     );
   }
 
-  Widget _buildCell(DateTime day, {required double size, required bool showDayNumber}) {
+  Widget _buildCell(
+    DateTime day, {
+    required double size,
+    required bool showDayNumber,
+  }) {
     final normDay = _normalized(day);
     final isFuture = habit.isFuture(normDay);
     final isBeforeCreation = habit.isBeforeCreation(normDay);
     final isSelectable = !isFuture && !isBeforeCreation;
 
-    final isSelected = selectedDate != null && _normalized(selectedDate!) == normDay;
+    final isSelected =
+        selectedDate != null && _normalized(selectedDate!) == normDay;
     final intensity = habit.intensityFor(normDay);
     final isCompleted = habit.isCompletedOn(normDay);
     final isScheduled = habit.isScheduledOn(normDay);
@@ -168,12 +243,17 @@ class HeatmapGrid extends StatelessWidget {
     if (isSelected) {
       border = Border.all(color: Colors.white, width: 2.0);
     } else if (isFuture || isBeforeCreation) {
-      border = Border.all(color: AppColors.borderSubtle.withValues(alpha: 0.4), width: 1.0);
+      border = Border.all(
+        color: AppColors.borderSubtle.withValues(alpha: 0.4),
+        width: 1.0,
+      );
     } else if (!isScheduled && intensity <= 0) {
       border = Border.all(color: AppColors.borderSubtle, width: 1.0);
     } else {
       border = Border.all(
-        color: isCompleted ? habit.color.withValues(alpha: 0.6) : AppColors.border,
+        color: isCompleted
+            ? habit.color.withValues(alpha: 0.6)
+            : AppColors.border,
         width: 1.0,
       );
     }

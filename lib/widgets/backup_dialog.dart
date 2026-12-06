@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -26,10 +28,6 @@ class BackupExportDialog extends StatelessWidget {
     final habits = habitRepo.habits;
     final totalLoggedDays = backupService.getTotalLoggedDays(habits);
     final now = DateTime.now();
-    final jsonString = backupService.createBackupJson(
-      habits: habits,
-      settings: settingsService,
-    );
 
     return Dialog(
       backgroundColor: AppColors.surfaceElevated,
@@ -49,10 +47,14 @@ class BackupExportDialog extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppColors.aqua.withOpacity(0.12),
+                    color: AppColors.aqua.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.backup_outlined, color: AppColors.aqua, size: 24),
+                  child: const Icon(
+                    Icons.backup_outlined,
+                    color: AppColors.aqua,
+                    size: 24,
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -61,7 +63,8 @@ class BackupExportDialog extends StatelessWidget {
                     children: [
                       Text(
                         'Backup Data',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: AppColors.textPrimary,
                             ),
@@ -69,7 +72,10 @@ class BackupExportDialog extends StatelessWidget {
                       const SizedBox(height: 2),
                       const Text(
                         'Stored locally as structured JSON',
-                        style: TextStyle(color: AppColors.textTertiary, fontSize: 12),
+                        style: TextStyle(
+                          color: AppColors.textTertiary,
+                          fontSize: 12,
+                        ),
                       ),
                     ],
                   ),
@@ -82,7 +88,9 @@ class BackupExportDialog extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
+                border: Border.all(
+                  color: AppColors.border.withValues(alpha: 0.6),
+                ),
               ),
               child: Column(
                 children: [
@@ -100,7 +108,8 @@ class BackupExportDialog extends StatelessWidget {
                   const Divider(color: AppColors.border, height: 16),
                   _StatRow(
                     label: 'Export date',
-                    value: '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}',
+                    value:
+                        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}',
                     icon: Icons.access_time_rounded,
                   ),
                 ],
@@ -109,7 +118,11 @@ class BackupExportDialog extends StatelessWidget {
             const SizedBox(height: 16),
             const Text(
               'Your backup contains your full habit definitions, daily completion history, and personal preferences.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.4),
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+                height: 1.4,
+              ),
             ),
             const SizedBox(height: 24),
             Row(
@@ -121,7 +134,9 @@ class BackupExportDialog extends StatelessWidget {
                       foregroundColor: AppColors.textSecondary,
                       side: const BorderSide(color: AppColors.border),
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                     child: const Text('Close'),
                   ),
@@ -131,16 +146,35 @@ class BackupExportDialog extends StatelessWidget {
                   flex: 2,
                   child: ElevatedButton.icon(
                     onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: jsonString));
-                      if (context.mounted) {
-                        Navigator.of(context).pop();
-                        ScaffoldMessenger.of(context).showSnackBar(
+                      final messenger = ScaffoldMessenger.of(context);
+                      final navigator = Navigator.of(context);
+                      try {
+                        final jsonString = backupService.createBackupJson(
+                          habits: habits,
+                          settings: settingsService,
+                        );
+                        await Clipboard.setData(
+                          ClipboardData(text: jsonString),
+                        );
+                      } catch (e) {
+                        debugPrint('Backup copy failed: $e');
+                        messenger.showSnackBar(
                           const SnackBar(
-                            content: Text('Backup JSON copied to clipboard.'),
-                            backgroundColor: AppColors.surfaceHigh,
+                            content: Text(
+                              'Could not copy the backup. It may be too large for the clipboard.',
+                            ),
+                            backgroundColor: AppColors.rose,
                           ),
                         );
+                        return;
                       }
+                      navigator.pop();
+                      messenger.showSnackBar(
+                        const SnackBar(
+                          content: Text('Backup JSON copied to clipboard.'),
+                          backgroundColor: AppColors.surfaceHigh,
+                        ),
+                      );
                     },
                     icon: const Icon(Icons.copy_rounded, size: 18),
                     label: const Text('Copy JSON'),
@@ -148,7 +182,9 @@ class BackupExportDialog extends StatelessWidget {
                       backgroundColor: AppColors.aqua,
                       foregroundColor: Colors.black,
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       elevation: 0,
                     ),
                   ),
@@ -182,14 +218,18 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
   final BackupService _backupService = BackupService();
   BackupValidationResult? _validationResult;
   bool _isConfirming = false;
+  bool _restoring = false;
+  Timer? _debounce;
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _jsonController.dispose();
     super.dispose();
   }
 
   void _validate() {
+    _debounce?.cancel();
     final text = _jsonController.text;
     final result = _backupService.validateBackupJson(text);
     setState(() {
@@ -204,13 +244,15 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
       _jsonController.text = data.text!;
       _validate();
     } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Clipboard is empty.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Clipboard is empty.')));
     }
   }
 
   Future<void> _executeRestore() async {
+    if (_restoring) return; // ignore repeated taps while restoring
+    setState(() => _restoring = true);
     final habitRepo = context.read<HabitRepository>();
     final settings = SettingsService();
 
@@ -262,10 +304,14 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: AppColors.oceanBlue.withOpacity(0.15),
+                      color: AppColors.oceanBlue.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.restore_outlined, color: AppColors.lightBlue, size: 24),
+                    child: const Icon(
+                      Icons.restore_outlined,
+                      color: AppColors.lightBlue,
+                      size: 24,
+                    ),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -274,7 +320,8 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
                       children: [
                         Text(
                           'Restore Data',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.textPrimary,
                               ),
@@ -282,7 +329,10 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
                         const SizedBox(height: 2),
                         const Text(
                           'Paste your CANOPY JSON backup',
-                          style: TextStyle(color: AppColors.textTertiary, fontSize: 12),
+                          style: TextStyle(
+                            color: AppColors.textTertiary,
+                            fontSize: 12,
+                          ),
                         ),
                       ],
                     ),
@@ -291,24 +341,35 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
               ),
               const SizedBox(height: 18),
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Backup JSON',
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                  const Flexible(
+                    child: Text(
+                      'Backup JSON',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                  const Spacer(),
-                  TextButton.icon(
-                    onPressed: _pasteFromClipboard,
-                    icon: const Icon(Icons.paste_rounded, size: 14, color: AppColors.aqua),
-                    label: const Text(
-                      'Paste from Clipboard',
-                      style: TextStyle(fontSize: 12, color: AppColors.aqua),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: TextButton.icon(
+                      onPressed: _pasteFromClipboard,
+                      icon: const Icon(
+                        Icons.paste_rounded,
+                        size: 14,
+                        color: AppColors.aqua,
+                      ),
+                      label: const Text(
+                        'Paste from Clipboard',
+                        style: TextStyle(fontSize: 12, color: AppColors.aqua),
+                      ),
+                      style: TextButton.styleFrom(padding: EdgeInsets.zero),
                     ),
-                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
                   ),
                 ],
               ),
@@ -322,7 +383,8 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
                   color: AppColors.textPrimary,
                 ),
                 decoration: InputDecoration(
-                  hintText: '{\n  "schemaVersion": 1,\n  "settings": { ... },\n  "habits": [ ... ]\n}',
+                  hintText:
+                      '{\n  "schemaVersion": 1,\n  "settings": { ... },\n  "habits": [ ... ]\n}',
                   hintStyle: const TextStyle(
                     fontFamily: 'monospace',
                     fontSize: 12,
@@ -343,7 +405,19 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
                     borderSide: const BorderSide(color: AppColors.aqua),
                   ),
                 ),
-                onChanged: (_) => _validate(),
+                onChanged: (_) {
+                  // Large backups take a moment to validate; wait until the
+                  // user stops typing/pasting instead of parsing every key.
+                  _debounce?.cancel();
+                  setState(() {
+                    _validationResult = null;
+                    _isConfirming = false;
+                  });
+                  _debounce = Timer(
+                    const Duration(milliseconds: 400),
+                    _validate,
+                  );
+                },
               ),
               const SizedBox(height: 16),
               if (_validationResult != null) ...[
@@ -351,16 +425,22 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: AppColors.emerald.withOpacity(0.12),
+                      color: AppColors.emerald.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.emerald.withValues(alpha: 0.4)),
+                      border: Border.all(
+                        color: AppColors.emerald.withValues(alpha: 0.4),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Row(
                           children: [
-                            Icon(Icons.check_circle_outline_rounded, color: AppColors.emerald, size: 18),
+                            Icon(
+                              Icons.check_circle_outline_rounded,
+                              color: AppColors.emerald,
+                              size: 18,
+                            ),
                             SizedBox(width: 8),
                             Text(
                               'Valid Backup File',
@@ -390,18 +470,25 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: AppColors.rose.withOpacity(0.12),
+                      color: AppColors.rose.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.rose.withValues(alpha: 0.4)),
+                      border: Border.all(
+                        color: AppColors.rose.withValues(alpha: 0.4),
+                      ),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.error_outline_rounded, color: AppColors.rose, size: 18),
+                        const Icon(
+                          Icons.error_outline_rounded,
+                          color: AppColors.rose,
+                          size: 18,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            _validationResult!.error ?? 'Invalid backup format.',
+                            _validationResult!.error ??
+                                'Invalid backup format.',
                             style: const TextStyle(
                               color: AppColors.rose,
                               fontSize: 12,
@@ -419,14 +506,20 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppColors.coral.withOpacity(0.12),
+                    color: AppColors.coral.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.coral.withValues(alpha: 0.4)),
+                    border: Border.all(
+                      color: AppColors.coral.withValues(alpha: 0.4),
+                    ),
                   ),
                   child: const Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.warning_amber_rounded, color: AppColors.coral, size: 18),
+                      Icon(
+                        Icons.warning_amber_rounded,
+                        color: AppColors.coral,
+                        size: 18,
+                      ),
                       SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -452,7 +545,9 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
                         foregroundColor: AppColors.textSecondary,
                         side: const BorderSide(color: AppColors.border),
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                       child: const Text('Cancel'),
                     ),
@@ -461,7 +556,8 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
                   Expanded(
                     flex: 2,
                     child: ElevatedButton(
-                      onPressed: (_validationResult?.isValid != true)
+                      onPressed:
+                          (_validationResult?.isValid != true || _restoring)
                           ? null
                           : () {
                               if (!_isConfirming) {
@@ -471,16 +567,22 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
                               }
                             },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: _isConfirming ? AppColors.coral : AppColors.aqua,
+                        backgroundColor: _isConfirming
+                            ? AppColors.coral
+                            : AppColors.aqua,
                         foregroundColor: Colors.black,
                         disabledBackgroundColor: AppColors.surface,
                         disabledForegroundColor: AppColors.textTertiary,
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                         elevation: 0,
                       ),
                       child: Text(
-                        !_isConfirming ? 'Preview & Restore' : 'Confirm Overwrite',
+                        !_isConfirming
+                            ? 'Preview & Restore'
+                            : 'Confirm Overwrite',
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
@@ -496,7 +598,7 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
 }
 
 /// Confirmation dialog for resetting all habit data safely.
-class BackupResetDialog extends StatelessWidget {
+class BackupResetDialog extends StatefulWidget {
   const BackupResetDialog({super.key});
 
   static Future<void> show(BuildContext context) {
@@ -505,6 +607,13 @@ class BackupResetDialog extends StatelessWidget {
       builder: (ctx) => const BackupResetDialog(),
     );
   }
+
+  @override
+  State<BackupResetDialog> createState() => _BackupResetDialogState();
+}
+
+class _BackupResetDialogState extends State<BackupResetDialog> {
+  bool _busy = false;
 
   @override
   Widget build(BuildContext context) {
@@ -526,19 +635,23 @@ class BackupResetDialog extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppColors.rose.withOpacity(0.15),
+                    color: AppColors.rose.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.delete_forever_rounded, color: AppColors.rose, size: 24),
+                  child: const Icon(
+                    Icons.delete_forever_rounded,
+                    color: AppColors.rose,
+                    size: 24,
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
                     'Reset Habit Data',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
-                        ),
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ),
               ],
@@ -562,7 +675,9 @@ class BackupResetDialog extends StatelessWidget {
                       foregroundColor: AppColors.textSecondary,
                       side: const BorderSide(color: AppColors.border),
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                     child: const Text('Cancel'),
                   ),
@@ -571,24 +686,31 @@ class BackupResetDialog extends StatelessWidget {
                 Expanded(
                   flex: 2,
                   child: ElevatedButton(
-                    onPressed: () async {
-                      final habitRepo = context.read<HabitRepository>();
-                      await habitRepo.replaceHabits([]);
-                      if (context.mounted) {
-                        Navigator.of(context).pop();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('All habit data has been reset.'),
-                            backgroundColor: AppColors.surfaceHigh,
-                          ),
-                        );
-                      }
-                    },
+                    onPressed: _busy
+                        ? null
+                        : () async {
+                            setState(() => _busy = true);
+                            final habitRepo = context.read<HabitRepository>();
+                            await habitRepo.replaceHabits([]);
+                            if (context.mounted) {
+                              Navigator.of(context).pop();
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'All habit data has been reset.',
+                                  ),
+                                  backgroundColor: AppColors.surfaceHigh,
+                                ),
+                              );
+                            }
+                          },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.rose,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       elevation: 0,
                     ),
                     child: const Text('Delete All Habits'),
@@ -620,7 +742,10 @@ class _StatRow extends StatelessWidget {
       children: [
         Icon(icon, size: 16, color: AppColors.textTertiary),
         const SizedBox(width: 10),
-        Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+        Text(
+          label,
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+        ),
         const Spacer(),
         Text(
           value,

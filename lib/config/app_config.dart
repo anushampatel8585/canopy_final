@@ -5,5 +5,5 @@ class AppConfig {
 
   static const String appName = 'CANOPY';
   static const String appTagline = 'Grow your habits, branch by branch.';
-  static const String appVersion = '0.1.0';
+  static const String appVersion = '1.0.0';
 }

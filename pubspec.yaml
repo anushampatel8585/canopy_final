@@ -14,7 +14,6 @@ dependencies:
   cupertino_icons: ^1.0.8
   provider: ^6.1.2
   shared_preferences: ^2.3.2
-  google_fonts: ^6.2.1
   uuid: ^4.5.1
   flutter_local_notifications: ^18.0.1
   timezone: ^0.9.4
@@ -27,6 +26,184 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  assets:
+    - assets/fonts/licenses/
+
+  # Fonts are bundled (all SIL OFL 1.1, licences in assets/fonts/licenses) so the
+  # app never needs the network to render text.
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf
+          weight: 300
+        - asset: assets/fonts/Inter-Variable.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Variable.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-Variable.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Variable.ttf
+          weight: 700
+        - asset: assets/fonts/Inter-Italic-Variable.ttf
+          weight: 300
+          style: italic
+        - asset: assets/fonts/Inter-Italic-Variable.ttf
+          weight: 400
+          style: italic
+        - asset: assets/fonts/Inter-Italic-Variable.ttf
+          weight: 500
+          style: italic
+        - asset: assets/fonts/Inter-Italic-Variable.ttf
+          weight: 600
+          style: italic
+        - asset: assets/fonts/Inter-Italic-Variable.ttf
+          weight: 700
+          style: italic
+    - family: SpaceGrotesk
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk-Variable.ttf
+          weight: 300
+        - asset: assets/fonts/SpaceGrotesk-Variable.ttf
+          weight: 400
+        - asset: assets/fonts/SpaceGrotesk-Variable.ttf
+          weight: 500
+        - asset: assets/fonts/SpaceGrotesk-Variable.ttf
+          weight: 600
+        - asset: assets/fonts/SpaceGrotesk-Variable.ttf
+          weight: 700
+    - family: RobotoCondensed
+      fonts:
+        - asset: assets/fonts/RobotoCondensed-Variable.ttf
+          weight: 300
+        - asset: assets/fonts/RobotoCondensed-Variable.ttf
+          weight: 400
+        - asset: assets/fonts/RobotoCondensed-Variable.ttf
+          weight: 500
+        - asset: assets/fonts/RobotoCondensed-Variable.ttf
+          weight: 600
+        - asset: assets/fonts/RobotoCondensed-Variable.ttf
+          weight: 700
+        - asset: assets/fonts/RobotoCondensed-Italic-Variable.ttf
+          weight: 300
+          style: italic
+        - asset: assets/fonts/RobotoCondensed-Italic-Variable.ttf
+          weight: 400
+          style: italic
+        - asset: assets/fonts/RobotoCondensed-Italic-Variable.ttf
+          weight: 500
+          style: italic
+        - asset: assets/fonts/RobotoCondensed-Italic-Variable.ttf
+          weight: 600
+          style: italic
+        - asset: assets/fonts/RobotoCondensed-Italic-Variable.ttf
+          weight: 700
+          style: italic
+    - family: CormorantGaramond
+      fonts:
+        - asset: assets/fonts/CormorantGaramond-Variable.ttf
+          weight: 300
+        - asset: assets/fonts/CormorantGaramond-Variable.ttf
+          weight: 400
+        - asset: assets/fonts/CormorantGaramond-Variable.ttf
+          weight: 500
+        - asset: assets/fonts/CormorantGaramond-Variable.ttf
+          weight: 600
+        - asset: assets/fonts/CormorantGaramond-Variable.ttf
+          weight: 700
+        - asset: assets/fonts/CormorantGaramond-Italic-Variable.ttf
+          weight: 300
+          style: italic
+        - asset: assets/fonts/CormorantGaramond-Italic-Variable.ttf
+          weight: 400
+          style: italic
+        - asset: assets/fonts/CormorantGaramond-Italic-Variable.ttf
+          weight: 500
+          style: italic
+        - asset: assets/fonts/CormorantGaramond-Italic-Variable.ttf
+          weight: 600
+          style: italic
+        - asset: assets/fonts/CormorantGaramond-Italic-Variable.ttf
+          weight: 700
+          style: italic
+    - family: PTSerif
+      fonts:
+        - asset: assets/fonts/PTSerif-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/PTSerif-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PTSerif-Italic.ttf
+          weight: 400
+          style: italic
+        - asset: assets/fonts/PTSerif-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Variable.ttf
+          weight: 300
+        - asset: assets/fonts/JetBrainsMono-Variable.ttf
+          weight: 400
+        - asset: assets/fonts/JetBrainsMono-Variable.ttf
+          weight: 500
+        - asset: assets/fonts/JetBrainsMono-Variable.ttf
+          weight: 600
+        - asset: assets/fonts/JetBrainsMono-Variable.ttf
+          weight: 700
+        - asset: assets/fonts/JetBrainsMono-Italic-Variable.ttf
+          weight: 300
+          style: italic
+        - asset: assets/fonts/JetBrainsMono-Italic-Variable.ttf
+          weight: 400
+          style: italic
+        - asset: assets/fonts/JetBrainsMono-Italic-Variable.ttf
+          weight: 500
+          style: italic
+        - asset: assets/fonts/JetBrainsMono-Italic-Variable.ttf
+          weight: 600
+          style: italic
+        - asset: assets/fonts/JetBrainsMono-Italic-Variable.ttf
+          weight: 700
+          style: italic
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-Light.ttf
+          weight: 300
+        - asset: assets/fonts/Poppins-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Poppins-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Poppins-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Poppins-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Poppins-LightItalic.ttf
+          weight: 300
+          style: italic
+        - asset: assets/fonts/Poppins-Italic.ttf
+          weight: 400
+          style: italic
+        - asset: assets/fonts/Poppins-MediumItalic.ttf
+          weight: 500
+          style: italic
+        - asset: assets/fonts/Poppins-SemiBoldItalic.ttf
+          weight: 600
+          style: italic
+        - asset: assets/fonts/Poppins-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: Caveat
+      fonts:
+        - asset: assets/fonts/Caveat-Variable.ttf
+          weight: 300
+        - asset: assets/fonts/Caveat-Variable.ttf
+          weight: 400
+        - asset: assets/fonts/Caveat-Variable.ttf
+          weight: 500
+        - asset: assets/fonts/Caveat-Variable.ttf
+          weight: 600
+        - asset: assets/fonts/Caveat-Variable.ttf
+          weight: 700
 
 dependency_overrides:
   path_provider_android: 2.2.23

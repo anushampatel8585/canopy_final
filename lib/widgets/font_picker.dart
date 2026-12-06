@@ -112,9 +112,7 @@ class FontPicker extends StatelessWidget {
         final previewStyle = AppFonts.style(
           family,
           fontSize: _previewFontSize(family),
-          color: selected
-              ? accentColor
-              : AppColors.textPrimary,
+          color: selected ? accentColor : AppColors.textPrimary,
           fontWeight: _previewWeight(family),
         );
 
@@ -125,29 +123,20 @@ class FontPicker extends StatelessWidget {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               curve: Curves.easeOut,
-              padding: const EdgeInsets.fromLTRB(
-                16,
-                15,
-                14,
-                16,
-              ),
+              padding: const EdgeInsets.fromLTRB(16, 15, 14, 16),
               decoration: BoxDecoration(
                 color: selected
                     ? accentColor.withValues(alpha: 0.10)
                     : AppColors.surfaceHigh,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: selected
-                      ? accentColor
-                      : AppColors.border,
+                  color: selected ? accentColor : AppColors.border,
                   width: selected ? 1.5 : 1,
                 ),
                 boxShadow: selected
                     ? [
                         BoxShadow(
-                          color: accentColor.withValues(
-                            alpha: 0.08,
-                          ),
+                          color: accentColor.withValues(alpha: 0.08),
                           blurRadius: 16,
                           spreadRadius: 0,
                         ),
@@ -160,18 +149,14 @@ class FontPicker extends StatelessWidget {
                   Row(
                     children: [
                       AnimatedContainer(
-                        duration:
-                            const Duration(milliseconds: 180),
+                        duration: const Duration(milliseconds: 180),
                         width: 34,
                         height: 34,
                         decoration: BoxDecoration(
                           color: selected
-                              ? accentColor.withValues(
-                                  alpha: 0.16,
-                                )
+                              ? accentColor.withValues(alpha: 0.16)
                               : AppColors.surface,
-                          borderRadius:
-                              BorderRadius.circular(11),
+                          borderRadius: BorderRadius.circular(11),
                         ),
                         child: Icon(
                           _icon(family),
@@ -186,25 +171,21 @@ class FontPicker extends StatelessWidget {
 
                       Expanded(
                         child: Column(
-                          crossAxisAlignment:
-                              CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               option.label,
                               style: const TextStyle(
-                                color:
-                                    AppColors.textPrimary,
+                                color: AppColors.textPrimary,
                                 fontSize: 14,
-                                fontWeight:
-                                    FontWeight.w600,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               _description(family),
                               style: const TextStyle(
-                                color:
-                                    AppColors.textTertiary,
+                                color: AppColors.textTertiary,
                                 fontSize: 10.5,
                               ),
                             ),
@@ -213,21 +194,16 @@ class FontPicker extends StatelessWidget {
                       ),
 
                       AnimatedSwitcher(
-                        duration:
-                            const Duration(milliseconds: 180),
+                        duration: const Duration(milliseconds: 180),
                         child: selected
                             ? Icon(
                                 Icons.check_circle_rounded,
-                                key: const ValueKey(
-                                  'selected',
-                                ),
+                                key: const ValueKey('selected'),
                                 color: accentColor,
                                 size: 21,
                               )
                             : const SizedBox(
-                                key: ValueKey(
-                                  'unselected',
-                                ),
+                                key: ValueKey('unselected'),
                                 width: 21,
                                 height: 21,
                               ),
@@ -245,12 +221,9 @@ class FontPicker extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: selected
-                          ? accentColor.withValues(
-                              alpha: 0.045,
-                            )
+                          ? accentColor.withValues(alpha: 0.045)
                           : AppColors.surface,
-                      borderRadius:
-                          BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       _previewText(family),

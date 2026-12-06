@@ -22,12 +22,27 @@ class HomeScreen extends StatelessWidget {
 
   String _formattedDate() {
     const weekdays = [
-      'Monday', 'Tuesday', 'Wednesday', 'Thursday',
-      'Friday', 'Saturday', 'Sunday',
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
     ];
     const months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December',
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
 
     final now = DateTime.now();
@@ -96,10 +111,15 @@ class HomeScreen extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Your Habits',
-                  style: Theme.of(context).textTheme.titleLarge,
+                Expanded(
+                  child: Text(
+                    'Your Habits',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
                 ),
+                const SizedBox(width: 12),
                 const _AddHabitButton(),
               ],
             ),
@@ -115,7 +135,7 @@ class HomeScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
             sliver: SliverList.separated(
               itemCount: habits.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 14),
+              separatorBuilder: (_, _) => const SizedBox(height: 14),
               itemBuilder: (context, i) {
                 final habit = habits[i];
 
@@ -135,13 +155,10 @@ class HomeScreen extends StatelessWidget {
 
   void _editHabit(BuildContext context, Habit habit) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => AddHabitScreen(habit: habit),
-      ),
+      MaterialPageRoute<void>(builder: (_) => AddHabitScreen(habit: habit)),
     );
   }
 
-  
   void _adjust(BuildContext context, Habit habit, int direction) {
     final step = habit.goalType == GoalType.duration ? 15.0 : 1.0;
     final target = habit.targetValue;
@@ -152,7 +169,8 @@ class HomeScreen extends StatelessWidget {
 
     if ((habit.goalType == GoalType.count ||
             habit.goalType == GoalType.duration) &&
-        target != null && target > 0) {
+        target != null &&
+        target > 0) {
       // Measured goals must stay between zero and their configured target.
       newValue = rawValue.clamp(0.0, target).toDouble();
     } else {
@@ -162,12 +180,11 @@ class HomeScreen extends StatelessWidget {
     final completed = target != null && newValue >= target;
 
     context.read<HabitRepository>().setTodayProgress(
-          habit.id,
-          progressValue: newValue,
-          completed: completed,
-        );
+      habit.id,
+      progressValue: newValue,
+      completed: completed,
+    );
   }
-
 
   void _toggleComplete(BuildContext context, Habit habit) {
     final nowCompleted = !habit.isCompletedToday;
@@ -261,11 +278,9 @@ class _AddHabitButton extends StatelessWidget {
     return InkWell(
       borderRadius: BorderRadius.circular(999),
       onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const AddHabitScreen(),
-          ),
-        );
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const AddHabitScreen()));
       },
       child: Container(
         width: 36,
@@ -274,11 +289,7 @@ class _AddHabitButton extends StatelessWidget {
           color: AppColors.aqua,
           shape: BoxShape.circle,
         ),
-        child: const Icon(
-          Icons.add_rounded,
-          color: Colors.black,
-          size: 20,
-        ),
+        child: const Icon(Icons.add_rounded, color: Colors.black, size: 20),
       ),
     );
   }

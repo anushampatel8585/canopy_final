@@ -11,12 +11,17 @@ class StreaksScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final habits = context.watch<HabitRepository>().habits;
-    final sorted = [...habits]..sort((a, b) => b.currentStreak.compareTo(a.currentStreak));
+    final sorted = [...habits]
+      ..sort((a, b) => b.currentStreak.compareTo(a.currentStreak));
 
-    final bestOverall =
-        habits.fold<int>(0, (best, h) => h.bestStreak > best ? h.bestStreak : best);
-    final currentOverall =
-        habits.fold<int>(0, (best, h) => h.currentStreak > best ? h.currentStreak : best);
+    final bestOverall = habits.fold<int>(
+      0,
+      (best, h) => h.bestStreak > best ? h.bestStreak : best,
+    );
+    final currentOverall = habits.fold<int>(
+      0,
+      (best, h) => h.currentStreak > best ? h.currentStreak : best,
+    );
 
     return CustomScrollView(
       slivers: [
@@ -26,7 +31,10 @@ class StreaksScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Streaks', style: Theme.of(context).textTheme.displaySmall),
+                Text(
+                  'Streaks',
+                  style: Theme.of(context).textTheme.displaySmall,
+                ),
                 const SizedBox(height: 16),
                 Row(
                   children: [
@@ -55,8 +63,10 @@ class StreaksScreen extends StatelessWidget {
           const SliverFillRemaining(
             hasScrollBody: false,
             child: Center(
-              child: Text('Your habit streaks will show up here.',
-                  style: TextStyle(color: AppColors.textTertiary)),
+              child: Text(
+                'Your habit streaks will show up here.',
+                style: TextStyle(color: AppColors.textTertiary),
+              ),
             ),
           )
         else
@@ -64,7 +74,7 @@ class StreaksScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
             sliver: SliverList.separated(
               itemCount: sorted.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (context, i) => _StreakRow(habit: sorted[i]),
             ),
           ),
@@ -77,7 +87,11 @@ class _SummaryCard extends StatelessWidget {
   final String label;
   final String value;
   final Color color;
-  const _SummaryCard({required this.label, required this.value, required this.color});
+  const _SummaryCard({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -95,12 +109,21 @@ class _SummaryCard extends StatelessWidget {
             children: [
               Icon(Icons.local_fire_department_rounded, color: color, size: 18),
               const SizedBox(width: 6),
-              Text(value,
-                  style: TextStyle(color: color, fontSize: 22, fontWeight: FontWeight.w700)),
+              Text(
+                value,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 6),
-          Text(label, style: const TextStyle(color: AppColors.textTertiary, fontSize: 12)),
+          Text(
+            label,
+            style: const TextStyle(color: AppColors.textTertiary, fontSize: 12),
+          ),
         ],
       ),
     );
@@ -126,29 +149,48 @@ class _StreakRow extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: habit.color.withOpacity(0.14),
+              color: habit.color.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(IconRegistry.iconFor(habit.iconKey), color: habit.color, size: 20),
+            child: Icon(
+              IconRegistry.iconFor(habit.iconKey),
+              color: habit.color,
+              size: 20,
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(habit.name, style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  habit.name,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 const SizedBox(height: 2),
-                Text('Best: ${habit.bestStreak} days',
-                    style: const TextStyle(color: AppColors.textTertiary, fontSize: 12)),
+                Text(
+                  'Best: ${habit.bestStreak} days',
+                  style: const TextStyle(
+                    color: AppColors.textTertiary,
+                    fontSize: 12,
+                  ),
+                ),
               ],
             ),
           ),
           Text(
             '${habit.currentStreak}',
-            style: TextStyle(color: habit.color, fontSize: 20, fontWeight: FontWeight.w700),
+            style: TextStyle(
+              color: habit.color,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(width: 4),
-          const Text('days', style: TextStyle(color: AppColors.textTertiary, fontSize: 12)),
+          const Text(
+            'days',
+            style: TextStyle(color: AppColors.textTertiary, fontSize: 12),
+          ),
         ],
       ),
     );

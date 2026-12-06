@@ -5,7 +5,9 @@ import 'package:canopy/main.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('CanopyApp smoke test mounts without errors', (WidgetTester tester) async {
+  testWidgets('CanopyApp smoke test mounts without errors', (
+    WidgetTester tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const CanopyApp());
     await tester.pump();

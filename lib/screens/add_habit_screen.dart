@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
@@ -36,10 +37,7 @@ class AddHabitScreen extends StatefulWidget {
   /// Existing habit = edit that habit.
   final Habit? habit;
 
-  const AddHabitScreen({
-    super.key,
-    this.habit,
-  });
+  const AddHabitScreen({super.key, this.habit});
 
   bool get isEditing => habit != null;
 
@@ -49,6 +47,7 @@ class AddHabitScreen extends StatefulWidget {
 
 class _AddHabitScreenState extends State<AddHabitScreen> {
   int _currentStep = 0;
+  bool _saving = false;
   static const int _totalSteps = 7;
 
   final _nameController = TextEditingController();
@@ -84,12 +83,9 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
     if (habit == null) return;
 
     _nameController.text = habit.name;
-    _targetValueController.text =
-        habit.targetValue?.toString() ?? '';
-    _targetUnitController.text =
-        habit.targetUnit ?? '';
-    _customScheduleController.text =
-        habit.customSchedule ?? '';
+    _targetValueController.text = habit.targetValue?.toString() ?? '';
+    _targetUnitController.text = habit.targetUnit ?? '';
+    _customScheduleController.text = habit.customSchedule ?? '';
 
     _iconKey = habit.iconKey;
     _colorValue = habit.colorValue;
@@ -135,8 +131,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
 
   Habit _buildDraftHabit() {
     final isMeasurable =
-        _goalType == GoalType.count ||
-        _goalType == GoalType.duration;
+        _goalType == GoalType.count || _goalType == GoalType.duration;
 
     return Habit(
       id: _isEditing ? widget.habit!.id : 'draft',
@@ -150,17 +145,15 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
       isItalic: _isItalic,
       goalType: _goalType,
       targetValue: isMeasurable
-          ? (double.tryParse(
-                _targetValueController.text.trim(),
-              ) ??
-              (_goalType == GoalType.duration ? 60 : 8))
+          ? (double.tryParse(_targetValueController.text.trim()) ??
+                (_goalType == GoalType.duration ? 60 : 8))
           : null,
       targetUnit: isMeasurable
           ? (_goalType == GoalType.duration
-              ? 'minutes'
-              : (_targetUnitController.text.trim().isEmpty
-                  ? 'times'
-                  : _targetUnitController.text.trim()))
+                ? 'minutes'
+                : (_targetUnitController.text.trim().isEmpty
+                      ? 'times'
+                      : _targetUnitController.text.trim()))
           : null,
       frequencyType: _frequencyType,
       selectedDays: _frequencyType == FrequencyType.specificDays
@@ -170,12 +163,11 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
           ? _customScheduleController.text.trim()
           : null,
       reminderEnabled: _reminderEnabled,
-      reminderTimes:
-          _reminderEnabled ? List.of(_reminderTimes) : [],
-      createdAt:
-          _isEditing ? widget.habit!.createdAt : DateTime.now(),
-      completionHistory:
-          _isEditing ? List.of(widget.habit!.completionHistory) : [],
+      reminderTimes: _reminderEnabled ? List.of(_reminderTimes) : [],
+      createdAt: _isEditing ? widget.habit!.createdAt : DateTime.now(),
+      completionHistory: _isEditing
+          ? List.of(widget.habit!.completionHistory)
+          : [],
     );
   }
 
@@ -197,14 +189,11 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
         return null;
 
       case 3:
-        if (_goalType == GoalType.count ||
-            _goalType == GoalType.duration) {
-          final value = double.tryParse(
-            _targetValueController.text.trim(),
-          );
+        if (_goalType == GoalType.count || _goalType == GoalType.duration) {
+          final value = double.tryParse(_targetValueController.text.trim());
 
-          if (value == null || value <= 0) {
-            return 'Please enter a valid goal amount.';
+          if (value == null || value <= 0 || value > Habit.maxTargetValue) {
+            return 'Please enter a goal amount between 1 and 1,000,000.';
           }
         }
         return null;
@@ -237,9 +226,9 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
     final error = _validateStep(_currentStep);
 
     if (error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error)));
       return;
     }
 
@@ -259,9 +248,11 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
   }
 
   Future<void> _saveHabit() async {
+    if (_saving) return; // ignore repeated taps while a save is running
+    setState(() => _saving = true);
+
     final isMeasurable =
-        _goalType == GoalType.count ||
-        _goalType == GoalType.duration;
+        _goalType == GoalType.count || _goalType == GoalType.duration;
 
     final existingHabit = widget.habit;
 
@@ -275,16 +266,14 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
       isItalic: _isItalic,
       goalType: _goalType,
       targetValue: isMeasurable
-          ? double.tryParse(
-              _targetValueController.text.trim(),
-            )
+          ? double.tryParse(_targetValueController.text.trim())
           : null,
       targetUnit: isMeasurable
           ? (_goalType == GoalType.duration
-              ? 'minutes'
-              : (_targetUnitController.text.trim().isEmpty
-                  ? 'times'
-                  : _targetUnitController.text.trim()))
+                ? 'minutes'
+                : (_targetUnitController.text.trim().isEmpty
+                      ? 'times'
+                      : _targetUnitController.text.trim()))
           : null,
       frequencyType: _frequencyType,
       selectedDays: _frequencyType == FrequencyType.specificDays
@@ -294,21 +283,31 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
           ? _customScheduleController.text.trim()
           : null,
       reminderEnabled: _reminderEnabled,
-      reminderTimes:
-          _reminderEnabled ? List.of(_reminderTimes) : [],
+      reminderTimes: _reminderEnabled ? List.of(_reminderTimes) : [],
       createdAt: existingHabit?.createdAt,
-      completionHistory:
-          existingHabit?.completionHistory == null
-              ? []
-              : List.of(existingHabit!.completionHistory),
+      completionHistory: existingHabit?.completionHistory == null
+          ? []
+          : List.of(existingHabit!.completionHistory),
     );
 
     final repository = context.read<HabitRepository>();
 
-    if (_isEditing) {
-      await repository.updateHabit(habit);
-    } else {
-      await repository.addHabit(habit);
+    try {
+      if (_isEditing) {
+        await repository.updateHabit(habit);
+      } else {
+        await repository.addHabit(habit);
+      }
+    } catch (e) {
+      debugPrint('Could not save habit: $e');
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not save this habit. Please try again.'),
+        ),
+      );
+      return;
     }
 
     if (!mounted) return;
@@ -326,7 +325,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
         backgroundColor: AppColors.surfaceElevated,
         title: const Text('Delete this habit?'),
         content: Text(
-          'â€œ${habit.name}â€ and its completion history will be permanently deleted.',
+          '“${habit.name}” and its completion history will be permanently deleted.',
         ),
         actions: [
           TextButton(
@@ -349,9 +348,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
     Navigator.of(context).pop();
   }
 
-  Future<void> _pickReminderTime({
-    TimeOfDay? initialTime,
-  }) async {
+  Future<void> _pickReminderTime({TimeOfDay? initialTime}) async {
     final picked = await showTimePicker(
       context: context,
       initialTime: initialTime ?? TimeOfDay.now(),
@@ -375,11 +372,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
 
     if (_reminderTimes.contains(formatted)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'That reminder time is already added.',
-          ),
-        ),
+        const SnackBar(content: Text('That reminder time is already added.')),
       );
       return;
     }
@@ -397,11 +390,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
 
     if (_reminderTimes.contains(formatted)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'That reminder time is already added.',
-          ),
-        ),
+        const SnackBar(content: Text('That reminder time is already added.')),
       );
       return;
     }
@@ -427,175 +416,165 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
     }
 
     final period = hour >= 12 ? 'PM' : 'AM';
-    final displayHour =
-        hour % 12 == 0 ? 12 : hour % 12;
+    final displayHour = hour % 12 == 0 ? 12 : hour % 12;
 
     return '$displayHour:${minute.toString().padLeft(2, '0')} $period';
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
+    return PopScope(
+      canPop: _currentStep == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _onStepCancel();
+      },
+      child: Scaffold(
         backgroundColor: Colors.black,
-        surfaceTintColor: Colors.transparent,
-        foregroundColor: Colors.white,
-        title: Text(
-          _isEditing ? 'Edit Habit' : 'New Habit',
+        appBar: AppBar(
+          backgroundColor: Colors.black,
+          surfaceTintColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          title: Text(_isEditing ? 'Edit Habit' : 'New Habit'),
+          actions: _isEditing
+              ? [
+                  IconButton(
+                    tooltip: 'Delete habit',
+                    icon: const Icon(Icons.delete_outline_rounded),
+                    onPressed: _confirmDeleteHabit,
+                  ),
+                ]
+              : null,
         ),
-        actions: _isEditing
-            ? [
-                IconButton(
-                  tooltip: 'Delete habit',
-                  icon: const Icon(Icons.delete_outline_rounded),
-                  onPressed: _confirmDeleteHabit,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Column(
+              children: [
+                const SizedBox(height: 8),
+                ValueListenableBuilder<int>(
+                  valueListenable: _previewRevision,
+                  builder: (context, _, _) =>
+                      _LivePreview(habit: _buildDraftHabit()),
                 ),
-              ]
-            : null,
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Column(
-            children: [
-              const SizedBox(height: 8),
-              ValueListenableBuilder<int>(
-                valueListenable: _previewRevision,
-                builder: (context, _, __) =>
-                    _LivePreview(habit: _buildDraftHabit()),
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: Theme(
-                  data: Theme.of(context).copyWith(
-                    canvasColor: Colors.transparent,
-                  ),
-                  child: Stepper(
-                    type: StepperType.vertical,
-                    currentStep: _currentStep,
-                    onStepContinue: _onStepContinue,
-                    onStepCancel: _onStepCancel,
-                    controlsBuilder: (context, details) {
-                      final isLast =
-                          _currentStep == _totalSteps - 1;
+                const SizedBox(height: 8),
+                Expanded(
+                  child: Theme(
+                    data: Theme.of(
+                      context,
+                    ).copyWith(canvasColor: Colors.transparent),
+                    child: Stepper(
+                      type: StepperType.vertical,
+                      currentStep: _currentStep,
+                      onStepContinue: _onStepContinue,
+                      onStepCancel: _onStepCancel,
+                      controlsBuilder: (context, details) {
+                        final isLast = _currentStep == _totalSteps - 1;
 
-                      return Padding(
-                        padding: const EdgeInsets.only(
-                          top: 20,
-                          bottom: 8,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton(
-                                onPressed:
-                                    details.onStepCancel,
-                                style:
-                                    OutlinedButton.styleFrom(
-                                  foregroundColor:
-                                      AppColors.textSecondary,
-                                  side: const BorderSide(
-                                    color: AppColors.border,
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 20, bottom: 8),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: details.onStepCancel,
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.textSecondary,
+                                    side: const BorderSide(
+                                      color: AppColors.border,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 14,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
                                   ),
-                                  padding:
-                                      const EdgeInsets.symmetric(
-                                    vertical: 14,
+                                  child: Text(
+                                    _currentStep == 0 ? 'Cancel' : 'Back',
                                   ),
-                                  shape:
-                                      RoundedRectangleBorder(
-                                    borderRadius:
-                                        BorderRadius.circular(14),
-                                  ),
-                                ),
-                                child: Text(
-                                  _currentStep == 0
-                                      ? 'Cancel'
-                                      : 'Back',
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              flex: 2,
-                              child: ElevatedButton(
-                                onPressed:
-                                    details.onStepContinue,
-                                child: Text(
-                                  isLast
-                                      ? (_isEditing
-                                          ? 'Save Changes'
-                                          : 'Create Habit')
-                                      : 'Continue',
+                              const SizedBox(width: 12),
+                              Expanded(
+                                flex: 2,
+                                child: ElevatedButton(
+                                  onPressed: _saving
+                                      ? null
+                                      : details.onStepContinue,
+                                  child: Text(
+                                    isLast
+                                        ? (_isEditing
+                                              ? 'Save Changes'
+                                              : 'Create Habit')
+                                        : 'Continue',
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
+                        );
+                      },
+                      steps: [
+                        Step(
+                          title: const Text('Basic Information'),
+                          isActive: _currentStep >= 0,
+                          state: _currentStep > 0
+                              ? StepState.complete
+                              : StepState.indexed,
+                          content: _stepBasicInfo(),
                         ),
-                      );
-                    },
-                    steps: [
-                      Step(
-                        title:
-                            const Text('Basic Information'),
-                        isActive: _currentStep >= 0,
-                        state: _currentStep > 0
-                            ? StepState.complete
-                            : StepState.indexed,
-                        content: _stepBasicInfo(),
-                      ),
-                      Step(
-                        title: const Text('Icon'),
-                        isActive: _currentStep >= 1,
-                        state: _currentStep > 1
-                            ? StepState.complete
-                            : StepState.indexed,
-                        content: _stepIcon(),
-                      ),
-                      Step(
-                        title: const Text('Appearance'),
-                        isActive: _currentStep >= 2,
-                        state: _currentStep > 2
-                            ? StepState.complete
-                            : StepState.indexed,
-                        content: _stepAppearance(),
-                      ),
-                      Step(
-                        title: const Text('Goal'),
-                        isActive: _currentStep >= 3,
-                        state: _currentStep > 3
-                            ? StepState.complete
-                            : StepState.indexed,
-                        content: _stepGoal(),
-                      ),
-                      Step(
-                        title: const Text('Schedule'),
-                        isActive: _currentStep >= 4,
-                        state: _currentStep > 4
-                            ? StepState.complete
-                            : StepState.indexed,
-                        content: _stepFrequency(),
-                      ),
-                      Step(
-                        title: const Text('Reminders'),
-                        isActive: _currentStep >= 5,
-                        state: _currentStep > 5
-                            ? StepState.complete
-                            : StepState.indexed,
-                        content: _stepReminders(),
-                      ),
-                      Step(
-                        title:
-                            const Text('Preview & Confirm'),
-                        isActive: _currentStep >= 6,
-                        state: StepState.indexed,
-                        content: _stepConfirmation(),
-                      ),
-                    ],
+                        Step(
+                          title: const Text('Icon'),
+                          isActive: _currentStep >= 1,
+                          state: _currentStep > 1
+                              ? StepState.complete
+                              : StepState.indexed,
+                          content: _stepIcon(),
+                        ),
+                        Step(
+                          title: const Text('Appearance'),
+                          isActive: _currentStep >= 2,
+                          state: _currentStep > 2
+                              ? StepState.complete
+                              : StepState.indexed,
+                          content: _stepAppearance(),
+                        ),
+                        Step(
+                          title: const Text('Goal'),
+                          isActive: _currentStep >= 3,
+                          state: _currentStep > 3
+                              ? StepState.complete
+                              : StepState.indexed,
+                          content: _stepGoal(),
+                        ),
+                        Step(
+                          title: const Text('Schedule'),
+                          isActive: _currentStep >= 4,
+                          state: _currentStep > 4
+                              ? StepState.complete
+                              : StepState.indexed,
+                          content: _stepFrequency(),
+                        ),
+                        Step(
+                          title: const Text('Reminders'),
+                          isActive: _currentStep >= 5,
+                          state: _currentStep > 5
+                              ? StepState.complete
+                              : StepState.indexed,
+                          content: _stepReminders(),
+                        ),
+                        Step(
+                          title: const Text('Preview & Confirm'),
+                          isActive: _currentStep >= 6,
+                          state: StepState.indexed,
+                          content: _stepConfirmation(),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -608,26 +587,20 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
       children: [
         const Text(
           'What do you want to track?',
-          style: TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 13,
-          ),
+          style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _nameController,
           autofocus: !_isEditing,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 16,
-          ),
+          inputFormatters: [
+            LengthLimitingTextInputFormatter(Habit.maxNameLength),
+          ],
+          style: const TextStyle(color: AppColors.textPrimary, fontSize: 16),
           onChanged: (_) => _previewRevision.value++,
           decoration: InputDecoration(
-            hintText:
-                'e.g. Hydration, Coding, Reading',
-            hintStyle: const TextStyle(
-              color: AppColors.textTertiary,
-            ),
+            hintText: 'e.g. Hydration, Coding, Reading',
+            hintStyle: const TextStyle(color: AppColors.textTertiary),
             filled: true,
             fillColor: AppColors.surfaceHigh,
             border: OutlineInputBorder(
@@ -644,9 +617,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
     return IconPicker(
       selectedKey: _iconKey,
       accentColor: _accentColor,
-      onSelected: (key) => setState(
-        () => _iconKey = key,
-      ),
+      onSelected: (key) => setState(() => _iconKey = key),
     );
   }
 
@@ -658,9 +629,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
         const SizedBox(height: 10),
         ColorPicker(
           selectedColor: _accentColor,
-          onSelected: (color) => setState(
-            () => _colorValue = color.toARGB32(),
-          ),
+          onSelected: (color) => setState(() => _colorValue = color.toARGB32()),
         ),
         const SizedBox(height: 24),
         const _SectionLabel('Font'),
@@ -668,9 +637,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
         FontPicker(
           selectedFamily: _fontFamily,
           accentColor: _accentColor,
-          onSelected: (family) => setState(
-            () => _fontFamily = family,
-          ),
+          onSelected: (family) => setState(() => _fontFamily = family),
         ),
         const SizedBox(height: 24),
         const _SectionLabel('Weight'),
@@ -681,12 +648,9 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
           children: _fontWeightOptions.entries.map((entry) {
             return _OptionChip(
               label: entry.key,
-              selected:
-                  _fontWeightIndex == entry.value,
+              selected: _fontWeightIndex == entry.value,
               color: _accentColor,
-              onTap: () => setState(
-                () => _fontWeightIndex = entry.value,
-              ),
+              onTap: () => setState(() => _fontWeightIndex = entry.value),
             );
           }).toList(),
         ),
@@ -696,16 +660,12 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
             const Expanded(
               child: Text(
                 'Italic style',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                ),
+                style: TextStyle(color: AppColors.textPrimary),
               ),
             ),
             Switch(
               value: _isItalic,
-              onChanged: (v) => setState(
-                () => _isItalic = v,
-              ),
+              onChanged: (v) => setState(() => _isItalic = v),
             ),
           ],
         ),
@@ -715,8 +675,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
 
   Widget _stepGoal() {
     final isMeasurable =
-        _goalType == GoalType.count ||
-        _goalType == GoalType.duration;
+        _goalType == GoalType.count || _goalType == GoalType.duration;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -731,16 +690,14 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
               label: type.label,
               selected: _goalType == type,
               color: _accentColor,
-              onTap: () => setState(
-                () => _goalType = type,
-              ),
+              onTap: () => setState(() => _goalType = type),
             );
           }).toList(),
         ),
         const SizedBox(height: 18),
         if (_goalType == GoalType.simpleCompletion)
           const _InfoNote(
-            'This habit is marked complete or not â€” '
+            'This habit is marked complete or not — '
             'no numbers needed.',
           ),
         if (_goalType == GoalType.custom)
@@ -753,16 +710,12 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
             controller: _targetValueController,
             keyboardType: TextInputType.number,
             onChanged: (_) => _previewRevision.value++,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
-            ),
+            style: const TextStyle(color: AppColors.textPrimary),
             decoration: InputDecoration(
               labelText: _goalType == GoalType.duration
                   ? 'Target minutes (e.g. 120)'
                   : 'Target amount (e.g. 8)',
-              labelStyle: const TextStyle(
-                color: AppColors.textTertiary,
-              ),
+              labelStyle: const TextStyle(color: AppColors.textTertiary),
               filled: true,
               fillColor: AppColors.surfaceHigh,
               border: OutlineInputBorder(
@@ -775,16 +728,14 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
             const SizedBox(height: 14),
             TextField(
               controller: _targetUnitController,
+              inputFormatters: [
+                LengthLimitingTextInputFormatter(Habit.maxUnitLength),
+              ],
               onChanged: (_) => _previewRevision.value++,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-              ),
+              style: const TextStyle(color: AppColors.textPrimary),
               decoration: InputDecoration(
-                labelText:
-                    'Unit (e.g. glasses, pages)',
-                labelStyle: const TextStyle(
-                  color: AppColors.textTertiary,
-                ),
+                labelText: 'Unit (e.g. glasses, pages)',
+                labelStyle: const TextStyle(color: AppColors.textTertiary),
                 filled: true,
                 fillColor: AppColors.surfaceHigh,
                 border: OutlineInputBorder(
@@ -813,15 +764,12 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
               label: type.label,
               selected: _frequencyType == type,
               color: _accentColor,
-              onTap: () => setState(
-                () => _frequencyType = type,
-              ),
+              onTap: () => setState(() => _frequencyType = type),
             );
           }).toList(),
         ),
         const SizedBox(height: 18),
-        if (_frequencyType ==
-            FrequencyType.specificDays) ...[
+        if (_frequencyType == FrequencyType.specificDays) ...[
           const _SectionLabel('Days'),
           const SizedBox(height: 10),
           Wrap(
@@ -829,8 +777,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
             runSpacing: 8,
             children: List.generate(7, (i) {
               final weekday = i + 1;
-              final selected =
-                  _selectedDays.contains(weekday);
+              final selected = _selectedDays.contains(weekday);
 
               return _OptionChip(
                 label: _weekdayLabels[i],
@@ -850,16 +797,14 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
         if (_frequencyType == FrequencyType.custom) ...[
           TextField(
             controller: _customScheduleController,
+            inputFormatters: [
+              LengthLimitingTextInputFormatter(Habit.maxScheduleLength),
+            ],
             onChanged: (_) => _previewRevision.value++,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
-            ),
+            style: const TextStyle(color: AppColors.textPrimary),
             decoration: InputDecoration(
-              hintText:
-                  'e.g. Every other day, twice a week',
-              hintStyle: const TextStyle(
-                color: AppColors.textTertiary,
-              ),
+              hintText: 'e.g. Every other day, twice a week',
+              hintStyle: const TextStyle(color: AppColors.textTertiary),
               filled: true,
               fillColor: AppColors.surfaceHigh,
               border: OutlineInputBorder(
@@ -873,8 +818,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
             'This is a description of your routine. It appears on the habit card and in the confirmation summary; CANOPY does not calculate reminder days from this text. If reminders are enabled, the times you choose repeat daily. Choose Specific days for weekday-specific reminders.',
           ),
         ],
-        if (_frequencyType ==
-            FrequencyType.noFixedFrequency)
+        if (_frequencyType == FrequencyType.noFixedFrequency)
           const _InfoNote(
             'No completion days are enforced. If you enable reminders, the times you choose repeat daily as gentle nudges.',
           ),
@@ -903,8 +847,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color:
-                      _accentColor.withValues(alpha: 0.12),
+                  color: _accentColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Icon(
@@ -916,8 +859,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
               const SizedBox(width: 14),
               const Expanded(
                 child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Remind me',
@@ -942,18 +884,13 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                 value: _reminderEnabled,
                 onChanged: (v) async {
                   if (v) {
-                    final granted =
-                        await NotificationService()
-                            .requestNotificationPermission();
-
-                    await NotificationService()
-                        .requestExactAlarmPermission();
+                    final granted = await NotificationService()
+                        .requestNotificationPermission();
 
                     if (!mounted) return;
 
                     if (!granted) {
-                      ScaffoldMessenger.of(context)
-                          .showSnackBar(
+                      ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text(
                             'Notification permission is required for reminders.',
@@ -963,10 +900,8 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                       return;
                     }
 
-                    if (!SettingsService()
-                        .remindersEnabled) {
-                      await SettingsService()
-                          .setRemindersEnabled(true);
+                    if (!SettingsService().remindersEnabled) {
+                      await SettingsService().setRemindersEnabled(true);
                     }
                   }
 
@@ -992,41 +927,33 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                 icon: Icons.wb_sunny_outlined,
                 label: 'Morning',
                 time: '8:00 AM',
-                selected:
-                    _reminderTimes.contains('08:00'),
+                selected: _reminderTimes.contains('08:00'),
                 color: _accentColor,
-                onTap: () =>
-                    _addQuickReminder(8, 0),
+                onTap: () => _addQuickReminder(8, 0),
               ),
               _ReminderPreset(
                 icon: Icons.light_mode_outlined,
                 label: 'Afternoon',
                 time: '1:00 PM',
-                selected:
-                    _reminderTimes.contains('13:00'),
+                selected: _reminderTimes.contains('13:00'),
                 color: _accentColor,
-                onTap: () =>
-                    _addQuickReminder(13, 0),
+                onTap: () => _addQuickReminder(13, 0),
               ),
               _ReminderPreset(
                 icon: Icons.wb_twilight,
                 label: 'Evening',
                 time: '6:00 PM',
-                selected:
-                    _reminderTimes.contains('18:00'),
+                selected: _reminderTimes.contains('18:00'),
                 color: _accentColor,
-                onTap: () =>
-                    _addQuickReminder(18, 0),
+                onTap: () => _addQuickReminder(18, 0),
               ),
               _ReminderPreset(
                 icon: Icons.nightlight_outlined,
                 label: 'Night',
                 time: '9:00 PM',
-                selected:
-                    _reminderTimes.contains('21:00'),
+                selected: _reminderTimes.contains('21:00'),
                 color: _accentColor,
-                onTap: () =>
-                    _addQuickReminder(21, 0),
+                onTap: () => _addQuickReminder(21, 0),
               ),
             ],
           ),
@@ -1037,24 +964,14 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
             width: double.infinity,
             child: OutlinedButton.icon(
               onPressed: _pickReminderTime,
-              icon: Icon(
-                Icons.add_alarm_rounded,
-                color: _accentColor,
-              ),
+              icon: Icon(Icons.add_alarm_rounded, color: _accentColor),
               label: Text(
                 'Choose another time',
-                style: TextStyle(
-                  color: _accentColor,
-                ),
+                style: TextStyle(color: _accentColor),
               ),
               style: OutlinedButton.styleFrom(
-                side: BorderSide(
-                  color:
-                      _accentColor.withValues(alpha: 0.4),
-                ),
-                padding: const EdgeInsets.symmetric(
-                  vertical: 14,
-                ),
+                side: BorderSide(color: _accentColor.withValues(alpha: 0.4)),
+                padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
@@ -1106,9 +1023,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
             ),
           ],
           const SizedBox(height: 14),
-          _InfoNote(
-            _reminderScheduleDescription(),
-          ),
+          _InfoNote(_reminderScheduleDescription()),
         ] else ...[
           const SizedBox(height: 12),
           const _InfoNote(
@@ -1132,9 +1047,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
 
         final sortedDays = _selectedDays.toList()..sort();
 
-        final days = sortedDays
-            .map((d) => _weekdayLabels[d - 1])
-            .join(', ');
+        final days = sortedDays.map((d) => _weekdayLabels[d - 1]).join(', ');
 
         return 'You will be reminded on $days at your selected times.';
 
@@ -1149,13 +1062,12 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
   Widget _stepConfirmation() {
     final habit = _buildDraftHabit();
 
-    final colorName = AppColors.habitPalette.firstWhere(
-      (o) => o.color.toARGB32() == _colorValue,
-      orElse: () => const HabitColorOption(
-        'Custom',
-        Colors.white,
-      ),
-    ).name;
+    final colorName = AppColors.habitPalette
+        .firstWhere(
+          (o) => o.color.toARGB32() == _colorValue,
+          orElse: () => const HabitColorOption('Custom', Colors.white),
+        )
+        .name;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1171,28 +1083,12 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
           child: Column(
             children: [
               _summaryRow('Name', habit.name),
-              _summaryRow(
-                'Icon',
-                IconRegistry.labelFor(habit.iconKey),
-              ),
+              _summaryRow('Icon', IconRegistry.labelFor(habit.iconKey)),
               _summaryRow('Color', colorName),
-              _summaryRow(
-                'Font',
-                AppFonts.labelFor(_fontFamily),
-              ),
-              _summaryRow(
-                'Goal',
-                _goalSummary(),
-              ),
-              _summaryRow(
-                'Frequency',
-                _frequencySummary(),
-              ),
-              _summaryRow(
-                'Reminders',
-                _reminderSummary(),
-                isLast: true,
-              ),
+              _summaryRow('Font', AppFonts.labelFor(_fontFamily)),
+              _summaryRow('Goal', _goalSummary()),
+              _summaryRow('Frequency', _frequencySummary()),
+              _summaryRow('Reminders', _reminderSummary(), isLast: true),
             ],
           ),
         ),
@@ -1200,21 +1096,15 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
         _InfoNote(
           _isEditing
               ? 'Your existing progress and streak history will be preserved.'
-              : 'This habit starts with no history â€” tracking begins today.',
+              : 'This habit starts with no history — tracking begins today.',
         ),
       ],
     );
   }
 
-  Widget _summaryRow(
-    String label,
-    String value, {
-    bool isLast = false,
-  }) {
+  Widget _summaryRow(String label, String value, {bool isLast = false}) {
     return Padding(
-      padding: EdgeInsets.only(
-        bottom: isLast ? 0 : 12,
-      ),
+      padding: EdgeInsets.only(bottom: isLast ? 0 : 12),
       child: Row(
         children: [
           SizedBox(
@@ -1250,10 +1140,9 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
       case GoalType.count:
         final v = _targetValueController.text.trim();
 
-        final unit =
-            _targetUnitController.text.trim().isEmpty
-                ? 'times'
-                : _targetUnitController.text.trim();
+        final unit = _targetUnitController.text.trim().isEmpty
+            ? 'times'
+            : _targetUnitController.text.trim();
 
         return v.isEmpty ? 'Count' : '$v $unit';
 
@@ -1279,17 +1168,12 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
 
         final sorted = _selectedDays.toList()..sort();
 
-        return sorted
-            .map((d) => _weekdayLabels[d - 1])
-            .join(', ');
+        return sorted.map((d) => _weekdayLabels[d - 1]).join(', ');
 
       case FrequencyType.custom:
-        final text =
-            _customScheduleController.text.trim();
+        final text = _customScheduleController.text.trim();
 
-        return text.isEmpty
-            ? 'Custom schedule'
-            : text;
+        return text.isEmpty ? 'Custom schedule' : text;
 
       case FrequencyType.noFixedFrequency:
         return 'No fixed frequency';
@@ -1297,23 +1181,18 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
   }
 
   String _reminderSummary() {
-    if (!_reminderEnabled ||
-        _reminderTimes.isEmpty) {
+    if (!_reminderEnabled || _reminderTimes.isEmpty) {
       return 'Off';
     }
 
-    return _reminderTimes
-        .map(_formatReminderTime)
-        .join(', ');
+    return _reminderTimes.map(_formatReminderTime).join(', ');
   }
 }
 
 class _LivePreview extends StatelessWidget {
   final Habit habit;
 
-  const _LivePreview({
-    required this.habit,
-  });
+  const _LivePreview({required this.habit});
 
   @override
   Widget build(BuildContext context) {
@@ -1372,10 +1251,7 @@ class _InfoNote extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: const TextStyle(
-          color: AppColors.textSecondary,
-          fontSize: 12.5,
-        ),
+        style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
       ),
     );
   }
@@ -1411,30 +1287,21 @@ class _ReminderPreset extends StatelessWidget {
               ? color.withValues(alpha: 0.14)
               : AppColors.surfaceHigh,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: selected
-                ? color
-                : AppColors.border,
-          ),
+          border: Border.all(color: selected ? color : AppColors.border),
         ),
         child: Column(
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(
               icon,
-              color: selected
-                  ? color
-                  : AppColors.textSecondary,
+              color: selected ? color : AppColors.textSecondary,
               size: 21,
             ),
             const SizedBox(height: 9),
             Text(
               label,
               style: TextStyle(
-                color: selected
-                    ? color
-                    : AppColors.textPrimary,
+                color: selected ? color : AppColors.textPrimary,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
@@ -1473,31 +1340,20 @@ class _OptionChip extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 10,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           color: selected
               ? color.withValues(alpha: 0.16)
               : AppColors.surfaceHigh,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected
-                ? color
-                : AppColors.border,
-          ),
+          border: Border.all(color: selected ? color : AppColors.border),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: selected
-                ? color
-                : AppColors.textSecondary,
+            color: selected ? color : AppColors.textSecondary,
             fontSize: 13,
-            fontWeight: selected
-                ? FontWeight.w600
-                : FontWeight.w500,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
           ),
         ),
       ),
