@@ -32,9 +32,9 @@ Owner column: **ENG** = engineering (done in this audit), **DEV** = the develope
 | 16 | Fonts render offline | ✅ | seen on phone |
 | 17 | Notification permission prompt flow | ✅ | appeared on enabling alerts |
 | 18 | Notification delivery (test button) | ✅ | posted, high importance |
-| 19 | Evening alert **fires at 20:30** | ⛔ | scheduled correctly (alarm registered for 20:30 IST); firing unobserved — leave the app installed overnight/next evening |
-| 20 | Habit reminders fire at chosen times (several habits, several weekdays) | ⛔ | DEV |
-| 21 | Reminders survive **reboot** and **app update** | ⛔ | DEV |
+| 19 | Evening alert fires at the set time | ✅ | phone: set 01:47, fired 01:48:30 in background (inexact, ~1.5 min late); real 20:30 not yet observed |
+| 20 | Habit reminders fire at chosen times | 🟡 | phone: one habit at 02:01 fired ~02:02 in background; several habits/weekdays not tested |
+| 21 | Reminders survive reboot and app update | 🟡 | reboot ✅ (alarm restored, app not opened); app update not tested |
 | 22 | Behaviour under battery optimisation / Doze (OnePlus is aggressive) | ⛔ | DEV — inexact reminders may be late; consider a note in the listing |
 | 23 | Rotation, small phone, large font, split screen | 🟡 | layout tests pass; not run on hardware |
 | 24 | TalkBack | ⛔ | DEV (see 10: labels are largely missing) |

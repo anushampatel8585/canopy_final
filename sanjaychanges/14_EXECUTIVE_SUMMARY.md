@@ -13,7 +13,8 @@ Engineering work is done to the point where a signed build can be given to teste
 | Builds | debug, profile, **release AAB 54.1 MB (unsigned)** | real builds |
 | Real phone (OnePlus, Android 16, 120 Hz) | cold start 0.67–0.88 s; 389 frames, 0 UI-thread frames over 16.6 ms, raster p99 7.2 ms; notification prompt, test notification delivered; evening alert registered for 20:30 IST | adb + Flutter timeline |
 | Phone E2E (2026-12-07, profile build) | tutorial, new habit (all 6 steps), logging, persistence after relaunch, Stats week/month/year, Edit Log sheet, Streaks, Backup copy → Restore preview (5 habits / 19 entries valid), tutorial replay; no crashes in log | adb + uiautomator |
-| Not verified | alert actually firing, reboot/update persistence, Doze/battery, DST, TalkBack, large data on hardware, Android ≤ 12, release-signed build | see 09 / 12 |
+| Notifications (phone) | evening alert and habit reminder fired in background; alarm restored after reboot; permission prompt on first open | adb dumpsys |
+| Not verified | real 20:30 firing, app-update persistence, Doze/battery, DST, TalkBack, large data on hardware, Android ≤ 12, release-signed build | see 09 / 12 |
 
 ## Findings by severity
 | Severity | Count | Items (status) |

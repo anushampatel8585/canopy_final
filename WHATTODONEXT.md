@@ -14,10 +14,10 @@ Date: 2026-12-07. Read this first. Details live in `sanjaychanges/` (reports 01-
 - Release App Bundle builds (about 54 MB, **unsigned**).
 
 ## 2. Tested on a real phone (OnePlus, Android 16)
-Cold start 0.7-0.9 s; smooth scrolling; tutorial; create habit (all steps); logging; data survives restart; Stats week/month/year; Edit Log; Streaks; Backup copy -> Restore preview; notification permission prompt; test notification; **evening check-in alert fired while the app was in the background** (set 01:47, delivered 01:48:30 - inexact alarms can be a few minutes late).
+Cold start 0.7-0.9 s; smooth scrolling; tutorial; create habit (all steps); logging; data survives restart; Stats week/month/year; Edit Log; Streaks; Backup copy -> Restore preview; notification permission prompt; test notification; **evening check-in alert fired with the app in the background** (set 01:47, delivered 01:48:30); a **habit reminder fired in the background** (set 02:01, delivered about 02:02); the first-open notification permission prompt appears on a fresh install; after a **phone reboot** the reminder alarm was restored without opening the app (about 2.5 min after boot). Inexact alarms can be a few minutes late.
 
 ## 3. NOT tested - please test
-Alert at the real 20:30 and habit reminders at chosen times; reminders after phone **reboot** and **app update**; battery optimisation/Doze (OnePlus/Xiaomi/Samsung may delay); TalkBack (icon grid has no labels); DST timezone; Android 12 or older; large real dataset; the **signed release build** from Play.
+The real 20:30 alert and many habits/weekdays; reminders after an **app update** (reboot is done); the 'Don't allow' path on a clean install; battery optimisation/Doze (OnePlus/Xiaomi/Samsung may delay); TalkBack (icon grid has no labels); DST timezone; Android 12 or older; large real dataset; the **signed release build** from Play.
 
 ## 4. Do this, in order (on your own computer)
 1. `flutter pub get`, `flutter analyze`, `flutter test` (expect 125 pass). Review the diff (`git diff -w`).
