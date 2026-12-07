@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -20,6 +21,29 @@ class NotificationService {
   bool _platformAvailable = false;
 
   static const int _missedHabitCheckinId = 999000;
+  static const String _checkinDueKey = 'canopy_checkin_due_v1';
+
+  /// Android may deliver an inexact alarm well after its time. Rescheduling in
+  /// that gap silently drops it, so such reminders are left in place.
+  static const Duration _deliveryGrace = Duration(hours: 2);
+
+  /// True if [timeString] on [weekday] (0 = every day) passed within the
+  /// delivery grace, so its alert may not have arrived yet.
+  @visibleForTesting
+  static bool isAwaitingDelivery(String timeString, int weekday, DateTime now) {
+    final parts = timeString.split(':');
+    if (parts.length != 2) return false;
+    final hour = int.tryParse(parts[0]);
+    final minute = int.tryParse(parts[1]);
+    if (hour == null || minute == null) return false;
+
+    var due = DateTime(now.year, now.month, now.day, hour, minute);
+    if (due.isAfter(now)) {
+      due = DateTime(now.year, now.month, now.day - 1, hour, minute);
+    }
+    if (weekday != 0 && due.weekday != weekday) return false;
+    return now.difference(due) <= _deliveryGrace;
+  }
 
   static int generateNotificationId(
     String habitId,
@@ -161,7 +185,10 @@ class NotificationService {
     );
   }
 
-  Future<void> scheduleHabitReminders(Habit habit) async {
+  Future<void> scheduleHabitReminders(
+    Habit habit, {
+    Set<int> keep = const <int>{},
+  }) async {
     await init();
 
     if (!_platformAvailable) {
@@ -180,12 +207,17 @@ class NotificationService {
       return;
     }
 
-    await cancelHabitReminders(habit);
+    await cancelHabitReminders(habit, keep: keep);
 
     switch (habit.frequencyType) {
       case FrequencyType.specificDays:
         for (final int weekday in habit.selectedDays) {
           for (final String timeString in habit.reminderTimes) {
+            if (keep.contains(
+              generateNotificationId(habit.id, timeString, weekday),
+            )) {
+              continue;
+            }
             await _scheduleWeeklyHabitReminder(habit, timeString, weekday);
           }
         }
@@ -193,6 +225,11 @@ class NotificationService {
 
       case FrequencyType.daily:
         for (final String timeString in habit.reminderTimes) {
+          if (keep.contains(
+            generateNotificationId(habit.id, timeString, 0),
+          )) {
+            continue;
+          }
           await _scheduleDailyHabitReminder(habit, timeString);
         }
         break;
@@ -202,6 +239,11 @@ class NotificationService {
         // These modes do not define machine-readable weekdays. Their reminder
         // times are daily nudges, as explained in the schedule UI.
         for (final String timeString in habit.reminderTimes) {
+          if (keep.contains(
+            generateNotificationId(habit.id, timeString, 0),
+          )) {
+            continue;
+          }
           await _scheduleDailyHabitReminder(habit, timeString);
         }
         break;
@@ -366,7 +408,10 @@ class NotificationService {
     );
   }
 
-  Future<void> cancelHabitReminders(Habit habit) async {
+  Future<void> cancelHabitReminders(
+    Habit habit, {
+    Set<int> keep = const <int>{},
+  }) async {
     await init();
 
     if (!_platformAvailable) {
@@ -376,7 +421,7 @@ class NotificationService {
     for (final String timeString in habit.reminderTimes) {
       final int dailyId = generateNotificationId(habit.id, timeString, 0);
 
-      await _notifications.cancel(dailyId);
+      if (!keep.contains(dailyId)) await _notifications.cancel(dailyId);
 
       for (
         int weekday = DateTime.monday;
@@ -389,7 +434,7 @@ class NotificationService {
           weekday,
         );
 
-        await _notifications.cancel(weeklyId);
+        if (!keep.contains(weeklyId)) await _notifications.cancel(weeklyId);
       }
     }
   }
@@ -410,7 +455,9 @@ class NotificationService {
     // Reconcile from the current repository state. This removes stale IDs
     // left by deleted habits or older reminder-time configurations before
     // recreating reminders for habits that still exist.
-    await cancelAllPendingHabitReminderNotifications();
+    // Reminders that are due but possibly not delivered yet stay untouched.
+    final keep = await _awaitingDelivery(habits);
+    await cancelAllPendingHabitReminderNotifications(keep: keep);
 
     // The global switch controls ordinary habit reminders only. The missed-
     // habit check-in has its own setting and is intentionally untouched.
@@ -420,7 +467,7 @@ class NotificationService {
 
     for (final Habit habit in habits) {
       try {
-        await scheduleHabitReminders(habit);
+        await scheduleHabitReminders(habit, keep: keep);
       } catch (e) {
         // One habit failing to schedule must not stop the others.
         debugPrint('Could not schedule reminders for "${habit.name}": $e');
@@ -428,16 +475,47 @@ class NotificationService {
     }
   }
 
+  /// Ids of already-scheduled reminders whose time has only just passed.
+  Future<Set<int>> _awaitingDelivery(List<Habit> habits) async {
+    if (!SettingsService().remindersEnabled) return <int>{};
+
+    final pending = await _notifications.pendingNotificationRequests();
+    final pendingIds = pending.map((request) => request.id).toSet();
+    final now = DateTime.now();
+    final result = <int>{};
+
+    for (final habit in habits) {
+      if (!habit.reminderEnabled) continue;
+      final weekdays = habit.frequencyType == FrequencyType.specificDays
+          ? habit.selectedDays
+          : const <int>[0];
+      for (final time in habit.reminderTimes) {
+        for (final weekday in weekdays) {
+          final id = generateNotificationId(habit.id, time, weekday);
+          if (pendingIds.contains(id) &&
+              isAwaitingDelivery(time, weekday, now)) {
+            result.add(id);
+          }
+        }
+      }
+    }
+    return result;
+  }
+
   /// Cancels every pending ordinary habit reminder, including stale IDs left
   /// behind by earlier edits. The missed-habit check-in and test notification
   /// are deliberately preserved because they are separate notification types.
-  Future<void> cancelAllPendingHabitReminderNotifications() async {
+  Future<void> cancelAllPendingHabitReminderNotifications({
+    Set<int> keep = const <int>{},
+  }) async {
     await init();
     if (!_platformAvailable) return;
 
     final pending = await _notifications.pendingNotificationRequests();
     for (final request in pending) {
-      if (request.id == _missedHabitCheckinId || request.id == 999999) {
+      if (request.id == _missedHabitCheckinId ||
+          request.id == 999999 ||
+          keep.contains(request.id)) {
         continue;
       }
       await _notifications.cancel(request.id);
@@ -451,10 +529,10 @@ class NotificationService {
       return;
     }
 
-    await _notifications.cancel(_missedHabitCheckinId);
+    Future<void> cancel() => _notifications.cancel(_missedHabitCheckinId);
 
     final settings = SettingsService();
-    if (!settings.missedHabitAlertsEnabled) return;
+    if (!settings.missedHabitAlertsEnabled) return cancel();
 
     final today = DateTime.now();
     final List<Habit> incompleteHabits = habits.where((habit) {
@@ -462,13 +540,13 @@ class NotificationService {
     }).toList();
 
     if (incompleteHabits.isEmpty) {
-      return;
+      return cancel();
     }
 
     final tz.TZDateTime now = tz.TZDateTime.now(tz.local);
 
     final timeParts = settings.eveningCheckinTime.split(':');
-    if (timeParts.length != 2) return;
+    if (timeParts.length != 2) return cancel();
     final hour = int.tryParse(timeParts[0]);
     final minute = int.tryParse(timeParts[1]);
     if (hour == null ||
@@ -477,7 +555,7 @@ class NotificationService {
         hour > 23 ||
         minute < 0 ||
         minute > 59) {
-      return;
+      return cancel();
     }
 
     final tz.TZDateTime scheduledDate = tz.TZDateTime(
@@ -489,9 +567,17 @@ class NotificationService {
       minute,
     );
 
+    final prefs = await SharedPreferences.getInstance();
     if (!scheduledDate.isAfter(now)) {
-      return;
+      // The alert for exactly this time may still be on its way.
+      if (prefs.getInt(_checkinDueKey) ==
+          scheduledDate.millisecondsSinceEpoch) {
+        return;
+      }
+      return cancel();
     }
+
+    await cancel();
 
     final names = incompleteHabits
         .take(3)
@@ -526,6 +612,10 @@ class NotificationService {
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
+      );
+      await prefs.setInt(
+        _checkinDueKey,
+        scheduledDate.millisecondsSinceEpoch,
       );
     } catch (e) {
       debugPrint('Could not schedule the evening check-in: $e');
