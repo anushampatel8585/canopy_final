@@ -59,7 +59,7 @@ Owner column: **ENG** = engineering (done in this audit), **DEV** = the develope
 |---|---|---|
 | 36 | Encrypt data at rest? (06 S1) | ✅ | done for habit data |
 | 37 | Android Auto Backup (06 S2) | ✅ | turned off; owner to confirm |
-| 38 | File-based export (06 S3) | ✅ | share / choose file added; round trip not tested on phone |
+| 38 | File-based export (06 S3) | ✅ | share / choose file added; round trip confirmed by hand on phone |
 | 39 | Animations / Haptics toggles (10 A5) | ✅ | removed from Settings UI (they had no effect); stored values still accepted in old backups |
 | 40 | Missed-habit alert is scheduled only for today when the app runs | document, or redesign |
 | 41 | Accessibility fixes (labels, 48 dp targets, contrast) (10 A1–A3) | strongly recommended before production |
