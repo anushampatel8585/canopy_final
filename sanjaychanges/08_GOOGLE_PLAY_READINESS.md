@@ -50,3 +50,6 @@ For a **new personal developer account**, Play requires a **closed test with at 
 
 ## 7. Pre-launch checklist verdict
 Engineering side: ready for **internal testing**. Not ready for production until the OPEN items above are done by the developer and a real-device pass (09) is complete.
+
+## Update 2026-12-07 (after the audit)
+Where the text above mentions Auto Backup or clipboard-only backup, this replaces it: Auto Backup is **off**, and a backup leaves the app only when the user copies it or shares the file. The privacy policy should say so. Re-check the Data safety answers against the three new packages.

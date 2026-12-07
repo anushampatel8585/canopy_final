@@ -123,7 +123,7 @@ class HabitRepository extends ChangeNotifier {
     }
     _habits = List.from(newHabits);
     notifyListeners();
-    await _storage.saveHabits(_habits);
+    await _storage.saveHabits(_habits, overwrite: true);
     await _syncNotifications();
   }
 

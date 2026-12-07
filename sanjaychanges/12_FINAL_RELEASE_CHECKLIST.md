@@ -7,7 +7,7 @@ Owner column: **ENG** = engineering (done in this audit), **DEV** = the develope
 | # | Item | Status | Owner | Evidence / note |
 |---|---|---|---|---|
 | 1 | Builds on current SDK (Flutter 3.50.2) | ✅ | ENG | debug, profile, release AAB all built |
-| 2 | Unit/widget tests pass | ✅ | ENG | 125 / 125 |
+| 2 | Unit/widget tests pass | ✅ | ENG | 135 / 135 |
 | 3 | Coverage | ✅ | ENG | 76.8 % (notification service weak — device-tested instead) |
 | 4 | `flutter analyze` clean of errors/warnings | ✅ | ENG | 27 infos (framework deprecation only) |
 | 5 | Release App Bundle produced | ✅ | ENG | `app-release.aab` 54.1 MB, **unsigned** |
@@ -34,7 +34,7 @@ Owner column: **ENG** = engineering (done in this audit), **DEV** = the develope
 | 18 | Notification delivery (test button) | ✅ | posted, high importance |
 | 19 | Evening alert fires at the set time | ✅ | phone: set 01:47, fired 01:48:30 in background (inexact, ~1.5 min late); real 20:30 not yet observed |
 | 20 | Habit reminders fire at chosen times | 🟡 | phone: one habit at 02:01 fired ~02:02 in background; several habits/weekdays not tested |
-| 21 | Reminders survive reboot and app update | 🟡 | reboot ✅ (alarm restored, app not opened); app update not tested |
+| 21 | Reminders survive reboot and app update | ✅ | phone: alarm restored after reboot and after update |
 | 22 | Behaviour under battery optimisation / Doze (OnePlus is aggressive) | ⛔ | DEV — inexact reminders may be late; consider a note in the listing |
 | 23 | Rotation, small phone, large font, split screen | 🟡 | layout tests pass; not run on hardware |
 | 24 | TalkBack | ⛔ | DEV (see 10: labels are largely missing) |
@@ -57,9 +57,9 @@ Owner column: **ENG** = engineering (done in this audit), **DEV** = the develope
 ## 5. Product decisions still open
 | # | Decision | Default if undecided |
 |---|---|---|
-| 36 | Encrypt data at rest? (06 S1) | accept + disclose in privacy policy |
-| 37 | Keep Android Auto Backup (`allowBackup`)? (06 S2) | keep + disclose |
-| 38 | File-based export instead of clipboard? (06 S3) | keep clipboard, warn about size |
+| 36 | Encrypt data at rest? (06 S1) | ✅ | done for habit data |
+| 37 | Android Auto Backup (06 S2) | ✅ | turned off; owner to confirm |
+| 38 | File-based export (06 S3) | ✅ | share / choose file added; round trip not tested on phone |
 | 39 | Animations / Haptics toggles (10 A5) | ✅ | removed from Settings UI (they had no effect); stored values still accepted in old backups |
 | 40 | Missed-habit alert is scheduled only for today when the app runs | document, or redesign |
 | 41 | Accessibility fixes (labels, 48 dp targets, contrast) (10 A1–A3) | strongly recommended before production |

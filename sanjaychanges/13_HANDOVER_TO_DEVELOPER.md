@@ -6,7 +6,7 @@ Audience: the person who will sign and publish CANOPY (the original developer). 
 - Moved the project to Flutter 3.50.2 (Gradle 9.5.0 / AGP 9.3.1 / Kotlin 2.4.20) so it builds today. **[ENG]**
 - Removed the exact-alarm permission and the runtime font download; the release app needs **no INTERNET**. **[ENG]**
 - Fixed data-loss/crash risks from bad stored or restored data, a 5.5-hour reminder error on Indian phones (`Asia/Calcutta`), a stale date after midnight, a multi-minute slowdown with years of history, double-submit bugs and three layout overflows. **[ENG]**
-- 125 automated tests (76.8 % coverage at 113 tests), an in-app "How to use CANOPY" tutorial (shown once, replayable in Settings), plus checks on a real OnePlus phone (startup 0.7–0.9 s, smooth scrolling, notification permission, test notification delivered, evening alert registered for 20:30). **[ENG]**
+- 135 automated tests, an in-app "How to use CANOPY" tutorial, encrypted habit storage, backup to a file, and checks on a real OnePlus phone (reminders fire in the background and survive reboot and update). **[ENG]**
 - All reports are in `sanjaychanges/`. Full change list: `11_FIXES_AND_CHANGELOG.md`.
 
 ## 2. First: set up and verify your machine [DEV]
@@ -17,8 +17,8 @@ Audience: the person who will sign and publish CANOPY (the original developer). 
    flutter analyze
    flutter test
    ```
-   Expect: no errors, **125 tests pass**, ~27 info notices (deprecations, safe).
-3. Read `git status`. Nothing is committed. Review the changes (`git diff -w` hides formatting noise), then commit them in sensible pieces.
+   Expect: no errors, **135 tests pass**, ~29 info notices (deprecations, safe).
+3. The work is committed on branch `audit-hardening-and-whattodonext`. Review it (`git diff main -w` hides formatting noise).
 
 ## 3. Physical-device tests you must do [DEV]
 Use a real phone with a **profile** build first: `flutter run --profile`.
@@ -32,14 +32,14 @@ Use a real phone with a **profile** build first: `flutter run --profile`.
 8. Try font size at maximum and a small phone; rotate.
 
 ## 4. Decisions to make before release [DEV]
-Answer each in `12_FINAL_RELEASE_CHECKLIST.md` section 5. Most important: encrypted storage or not; keep Android Auto Backup or not; the non-working **Animations/Haptics** switches (remove or wire up); accessibility fixes; launcher label `CANOPY`; confirm package id `com.anushampatel.canopy` (permanent).
+Answer each in `12_FINAL_RELEASE_CHECKLIST.md` section 5. Most important: confirm **Auto Backup off** and the three new packages; accessibility fixes; launcher label `CANOPY`; confirm package id `com.anushampatel.canopy` (permanent).
 
 ## 5. Privacy policy [DEV]
 You must host a public web page and link it in Play Console. It should truthfully say (adapt to your decisions):
 - CANOPY stores habit names, schedules, progress and the user's display name **only on the device**.
 - No account, no analytics, no ads, no network access, no data sent to the developer or third parties.
-- Backups are created only when the user taps Copy and go to the clipboard; the user is responsible for where they paste it.
-- If Android Auto Backup stays enabled, Android may back up app data to the user's Google account under Google's terms.
+- Backups are created only when the user copies or shares them; the file is not encrypted and the user is responsible for where it goes.
+- Android Auto Backup is disabled. Habit data is encrypted on the device.
 - Reminders use notifications that the user can turn off in the app or in Android settings.
 - Contact email for questions; how a user deletes data (uninstall or "Reset all habit data").
 

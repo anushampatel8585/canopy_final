@@ -28,3 +28,6 @@ Date: 2026-12-06 · Flutter 3.50.2 / Dart 3.14.2. Method: `pubspec.yaml`/`pubspe
 3. Plan a separate, tested upgrade of `flutter_local_notifications` (18 → 23) and `timezone`.
 4. Pin the Flutter SDK version the team builds with (e.g. a `.fvmrc` or documented version) — the project already requires Dart ≥ 3.12, i.e. a recent Flutter.
 5. Scan dependencies for known CVEs with the team's preferred tool before release.
+
+## Update 2026-12-07 (after the audit)
+Added: `flutter_secure_storage` (encryption at rest), `share_plus` (share backup file), `file_picker` (choose backup file). Exact versions are in `pubspec.lock`. No CVE database was queried for them.

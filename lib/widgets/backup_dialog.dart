@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../services/backup_file_service.dart';
 import '../services/backup_service.dart';
 import '../services/habit_repository.dart';
 import '../services/settings_service.dart';
@@ -125,6 +126,40 @@ class BackupExportDialog extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  try {
+                    final jsonString = backupService.createBackupJson(
+                      habits: habits,
+                      settings: settingsService,
+                    );
+                    await BackupFileService.shareBackup(jsonString);
+                  } catch (e) {
+                    debugPrint('Backup share failed: $e');
+                    messenger.showSnackBar(
+                      const SnackBar(
+                        content: Text('Could not share the backup file.'),
+                        backgroundColor: AppColors.rose,
+                      ),
+                    );
+                  }
+                },
+                icon: const Icon(Icons.ios_share_rounded, size: 18),
+                label: const Text('Save or share backup file'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.aqua,
+                  side: const BorderSide(color: AppColors.aqua),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
@@ -250,6 +285,25 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
     }
   }
 
+  Future<void> _pickFile() async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final text = await BackupFileService.pickBackupText();
+      if (text == null) return; // cancelled
+      if (!mounted) return;
+      _jsonController.text = text;
+      _validate();
+    } catch (e) {
+      debugPrint('Backup file pick failed: $e');
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Could not read that file as a CANOPY backup.'),
+          backgroundColor: AppColors.rose,
+        ),
+      );
+    }
+  }
+
   Future<void> _executeRestore() async {
     if (_restoring) return; // ignore repeated taps while restoring
     setState(() => _restoring = true);
@@ -328,7 +382,7 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
                         ),
                         const SizedBox(height: 2),
                         const Text(
-                          'Paste your CANOPY JSON backup',
+                          'Choose a backup file or paste its text',
                           style: TextStyle(
                             color: AppColors.textTertiary,
                             fontSize: 12,
@@ -372,6 +426,23 @@ class _BackupRestoreDialogState extends State<BackupRestoreDialog> {
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 6),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _pickFile,
+                  icon: const Icon(Icons.folder_open_rounded, size: 18),
+                  label: const Text('Choose backup file'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.aqua,
+                    side: const BorderSide(color: AppColors.aqua),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(height: 6),
               TextField(

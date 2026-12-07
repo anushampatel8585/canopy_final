@@ -6,6 +6,7 @@ import 'package:canopy/services/settings_service.dart';
 import 'package:canopy/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -257,6 +258,7 @@ void main() {
     t.view.devicePixelRatio = 2.5;
     addTearDown(t.view.reset);
     SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
     await t.runAsync(() => SettingsService().setTutorialSeen(false));
     await t.pumpWidget(const CanopyApp());
     await t.runAsync(() => Future<void>.delayed(const Duration(seconds: 1)));

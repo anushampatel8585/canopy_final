@@ -44,3 +44,11 @@ Lint fixes (`withValues`, `toARGB32`, `WidgetState*`, underscores, braces), glob
 
 ## F. Deliberately NOT changed (need a decision) — see 12/13
 `flutter_local_notifications` 18→23 upgrade; `path_provider_android` override; unused `cupertino_icons`; `material.dart` → `material_ui` migration (27 infos); R8/obfuscation; encryption at rest; `allowBackup`; clipboard-only backup; non-functional Animations/Haptics toggles; missed-habit alert only scheduled for "today"; accessibility labels/touch targets/contrast; launcher label case; package id.
+
+## Update 2026-12-07 (after the audit)
+- Added the in-app tutorial and the first-open notification permission prompt.
+- Removed the non-functional Animations/Haptics switches.
+- Encrypted habit storage with migration; unreadable data is never erased or overwritten.
+- Backup to/from a file; `allowBackup="false"`.
+- New packages: `flutter_secure_storage`, `share_plus`, `file_picker`.
+- Encryption, `allowBackup`, file backup and the switches are no longer in the 'not changed' list above.

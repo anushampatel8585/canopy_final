@@ -35,3 +35,9 @@ Not scanned — see `07_DEPENDENCY_AUDIT.md`. `flutter_local_notifications` is f
 
 ## What was not tested
 Rooted-device access, backup extraction (`adb backup`/Drive restore), clipboard exposure on specific Android versions, release-build behaviour, and any dynamic analysis.
+
+## Update 2026-12-07 (after the audit)
+- **S1 resolved:** habits and history are encrypted at rest (`flutter_secure_storage` 11.2, `resetOnError: false`). Settings, including the display name, remain in plain SharedPreferences. If an encrypted write fails the app falls back to plain storage so nothing is lost. Unreadable encrypted data is not overwritten except by an explicit restore.
+- **S2 resolved:** `android:allowBackup="false"`. Device-to-device transfer behaviour was not tested.
+- **S3 reduced:** backup can be shared as a file and restored through the system file picker (no storage permission). The clipboard option remains.
+- A shared backup file is **not encrypted**.
