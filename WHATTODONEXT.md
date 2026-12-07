@@ -1,39 +1,99 @@
-# WHATTODONEXT - CANOPY: what was done and what you do next
+# WHAT TO DO NEXT - CANOPY
 
-Date: 2026-12-07. Read this first. Details live in `sanjaychanges/` (reports 01-14).
-**No signing key, password or Play Console action was created or done by anyone but you. Nothing in this branch is signed or published.**
+Start here. You received the branch `audit-hardening-and-whattodonext`. Follow the steps in order.
 
-## 1. What was done (summary)
-- Upgraded to Flutter 3.50.2 / Gradle 9.5.0 / AGP 9.3.1 / Kotlin 2.4.20 so the app builds today.
-- Release app needs **no INTERNET permission**; fonts are bundled (no runtime download).
-- Reminders now use **inexact alarms** (no SCHEDULE_EXACT_ALARM, which Play restricts).
-- Fixed: crashes from corrupt/restored data, reminders 5.5 h off on `Asia/Calcutta` phones, 163 s freeze with 3 years of history (about 85x faster), stale date after midnight, double-create on fast taps, DST-unsafe day maths, layout overflows on small phones/large fonts.
-- Added: in-app **How to use CANOPY** tutorial (first launch, replay in Settings > General); notification permission is asked on first open (and again when a reminder is switched on if still denied).
-- Removed: the **Animations** and **Haptic feedback** switches (they did nothing).
-- **Encryption at rest:** habits are now stored encrypted (`flutter_secure_storage`, key in Android Keystore). Old plain data moves over on first launch. If encrypted data cannot be read, the app says the habits couldn't be opened (with **Try again**), does not overwrite them and blocks backing up an empty list; restoring a backup replaces them.
-- **Backup to a file:** Backup has **Share** (save/send a `.json` file) and Restore has **Choose** (pick a file); the clipboard still works.
-- **Android Auto Backup is now off** (`allowBackup="false"`).
-- New packages: `flutter_secure_storage`, `share_plus`, `file_picker`.
-- Tests: **141 automated tests pass** (was about 19). `flutter analyze`: 0 errors, 0 warnings (about 29 deprecation infos).
-- Release App Bundle builds (about 54 MB, **unsigned**).
+**Nothing here is signed or published. No signing key or password was created for you, and nobody has touched your Play Console.**
 
-## 2. Tested on a real phone (OnePlus, Android 16)
-Cold start 0.7-0.9 s; smooth scrolling; tutorial; create habit (all steps); logging; data survives restart; Stats week/month/year; Edit Log; Streaks; Backup copy -> Restore preview; notification permission prompt; test notification; **evening check-in alert fired with the app in the background** (set 01:47, delivered 01:48:30); a **habit reminder fired in the background** (set 02:01, delivered about 02:02); the first-open notification permission prompt appears on a fresh install; after a **phone reboot** the reminder alarm was restored without opening the app (about 2.5 min after boot); the alarm also survived an **app update**; after **Don't allow** the app keeps running and switching a reminder on asks again, and after a second Don't allow the app tells the user to enable notifications in device settings; with the final storage code, habits are encrypted and a logged change survives a full restart; stored habits were unreadable text on the device after migration; the share sheet and file picker open; saving a backup file and restoring from it works (done by hand by the tester). Inexact alarms can be a few minutes late. These were debuggable profile builds. A **release build** (signed with the Android debug key only, for testing) also opened with existing data, showed the test notification, and delivered the evening alert even though the app was opened and used just after the due time (a bug fixed on 2026-12-07 used to drop it). Habit reminders have the same fix but it is covered by automated tests only.
+---
 
-## 3. NOT tested - please test
-The real 20:30 alert and many habits/weekdays; a real encryption-key failure (covered by an automated test only); battery optimisation/Doze (OnePlus/Xiaomi/Samsung may delay); TalkBack (icon grid has no labels); DST timezone; Android 12 or older; large real dataset; the **signed release build** from Play.
+## Step 1 - Get the branch
+In a terminal, inside your project folder. Commit or stash your own unsaved changes first.
 
-## 4. Do this, in order (on your own computer)
-1. `flutter pub get`, `flutter analyze`, `flutter test` (expect 141 pass). Review the diff (`git diff -w`).
-2. **Create the upload key** yourself (never share/commit it): see `sanjaychanges/13_HANDOVER_TO_DEVELOPER.md` section 6. Make `android/key.properties` (git-ignored).
-3. `flutter build appbundle --release` -> upload to **Play Console > Internal testing**; install from Play and repeat section 3 above.
-4. Decide open questions in `sanjaychanges/12_FINAL_RELEASE_CHECKLIST.md` section 5. Check you are happy with **Auto Backup off** (habits do not follow the user to a new phone unless they save a backup file) and the three new packages. Also: accessibility labels/48 dp targets, launcher label `CANOPY`, confirm package id `com.anushampatel.canopy` - permanent.
-5. Play Console: **privacy policy** URL, **Data safety** (expected: no data collected), content rating, target audience, ads = none, health-apps declaration, store listing (512 icon, 1024x500 graphic, 2+ screenshots).
-6. **Closed testing**: at least **12 testers for 14 days** (required for new personal accounts), fix pre-launch report issues.
-7. Apply for production, then roll out (staged, e.g. 20%).
-8. Later: upgrade `flutter_local_notifications` 18 -> 23, remove `cupertino_icons`, consider R8.
+```
+git fetch origin
+git switch audit-hardening-and-whattodonext
+```
 
-## 5. Notification notes for the privacy policy / listing
-Keep reminders **inexact**. Do not add `SCHEDULE_EXACT_ALARM`/`USE_EXACT_ALARM` or `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`: Google Play restricts them and a habit tracker does not need them. If a phone delays alerts, the user can set the app's battery use to unrestricted in Android settings.
+No local copy yet? Run `git clone https://github.com/anushampatel8585/canopy_final.git`, go into the folder, then run the `git switch` line.
 
-Reminders are optional and local; the user can turn them off in the app or Android settings. Alarms are inexact (may be a few minutes late). The app sends nothing anywhere by itself; a backup leaves the app only when the user copies or shares it.
+## Step 2 - Check it works on your computer
+You need Flutter **3.50.2 stable** (or newer) and Android SDK 36.
+
+```
+flutter pub get
+flutter analyze
+flutter test
+```
+
+Expect: no errors or warnings (about 30 "info" notices are fine) and **all 141 tests pass**.
+
+Then plug in your phone, run `flutter run --profile` and try the app.
+
+## Step 3 - Review the changes before merging
+Nobody else has reviewed them. `git diff main...HEAD -w` hides formatting noise. Look hardest at:
+- `lib/services/habit_storage_service.dart` (habits are now encrypted)
+- `lib/services/notification_service.dart` (reminders)
+- `android/app/src/main/AndroidManifest.xml`
+
+Decide these. They are yours to change:
+- **Android Auto Backup is OFF.** Habits do not follow a user to a new phone unless they save a backup file.
+- **Three new packages:** `flutter_secure_storage`, `share_plus`, `file_picker`.
+- **Package id** `com.anushampatel.canopy`. It can never change after the first upload.
+- **App name on the phone** shows as `canopy`. Change it to `CANOPY` if you want.
+
+## Step 4 - Merge into main
+When you are happy, open a pull request from this branch to `main` on GitHub and merge it.
+
+## Step 5 - Create your signing key (only you)
+```
+keytool -genkey -v -keystore upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+```
+- Choose your own passwords. Back up the `.jks` file and passwords somewhere safe.
+- Create `android/key.properties` containing `storePassword`, `keyPassword`, `keyAlias` and `storeFile`.
+- **Never commit or share these.** `key.properties` is already ignored by git. Keep the `.jks` file outside the project folder.
+
+## Step 6 - Build the app for Google Play
+```
+flutter build appbundle --release
+```
+Output: `build/app/outputs/bundle/release/app-release.aab`
+
+## Step 7 - Set up the app in Play Console
+- Create your developer account, then **Create app**.
+- **Privacy policy:** a public web page. It can truthfully say: habits are stored only on the phone (encrypted); no account, ads, analytics or internet access; a backup leaves the app only when the user copies or shares it, and that file is not encrypted; reminders are optional.
+- **App content:** Data safety (expected: no data collected or shared), content rating, target audience (not children), ads = none, health apps declaration (habit tracker, not medical).
+- **Store listing:** descriptions, 512x512 icon, 1024x500 feature graphic, at least 2 phone screenshots. No health claims.
+
+## Step 8 - Internal testing
+Upload the `.aab` to **Testing > Internal testing**, accept **Play App Signing**, add yourself as a tester and install from the Play link. On that installed app check:
+- a habit reminder and the evening alert arrive with the app closed
+- they still arrive after restarting the phone, and after leaving it overnight
+- backup to a file, then restore it
+
+## Step 9 - Closed testing
+New personal developer accounts need **at least 12 testers opted in for 14 days** before production. Start early. Fix what the pre-launch report finds.
+
+## Step 10 - Release
+Apply for production access, then release (a staged rollout such as 20% is safer). Watch **Android vitals** for crashes, because the app has no crash reporter of its own.
+
+---
+
+## What was changed
+- Builds with current tools (Flutter 3.50.2, Gradle 9.5, AGP 9.3.1, Kotlin 2.4.20). No internet permission; fonts are bundled.
+- Fixed: crashes from bad or restored data, reminders 5.5 hours off on some Indian phones, very slow screens with years of history, wrong date after midnight, duplicate habits from fast taps, daylight-saving date maths, layout overflows, reminders lost when the app was used just after their time.
+- Added: in-app tutorial, notification permission request, encrypted habit storage, backup to a file.
+- Removed: the Animations and Haptic feedback switches (they did nothing).
+
+## What was tested on a real phone (OnePlus, Android 16)
+- **Test builds:** tutorial, creating and logging habits, statistics screens, reminders in the background, after a reboot and after an app update, "Don't allow" notifications, encryption, backup and restore (by hand).
+- **Release build** (signed with the Android debug key, for testing only): opens with existing data, test notification, evening alert, a habit reminder.
+
+## Not tested
+Other phone brands, Android 12 or older, daylight-saving time zones, battery saver or a long idle phone, large amounts of data on a phone, screen readers, and the build signed with your key and installed from Play.
+
+## Known gaps (fix when you can)
+- Screen-reader labels are missing and some buttons are small.
+- Reminders can be a few minutes late. Keep them that way: do **not** add `SCHEDULE_EXACT_ALARM`, `USE_EXACT_ALARM` or `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, which Google Play restricts.
+- Later: upgrade `flutter_local_notifications` (18 to 23) and test reminders again.
+
+More detail is in the reports in `sanjaychanges/` (01-14).

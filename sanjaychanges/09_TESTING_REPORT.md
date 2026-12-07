@@ -72,3 +72,5 @@ Backup file save and restore: confirmed working by the tester by hand (not obser
 Still not tested: a real encryption-key failure on a device (automated test only). This replaces the 'after reboot and after an app update' gap above.
 
 Release build (debug-key signed, test only): opens with existing data; test notification shown; evening alert due 15:47 delivered by 15:48 after the app was reopened and a habit logged at 15:47:24. Habit-reminder part of the same fix: automated tests only.
+
+Release build, habit reminder: set for 16:00 on one habit, app closed, delivered by 16:00:58.
