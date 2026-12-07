@@ -8,7 +8,7 @@ Engineering work is done to the point where a signed build can be given to teste
 ## What was verified, and how
 | Area | Result | Evidence |
 |---|---|---|
-| Automated tests | 135 pass; 76.8 % coverage measured at 113 tests (not re-measured); was ≈ 19 tests / 48 % | `flutter test` |
+| Automated tests | 137 pass; 76.8 % coverage measured at 113 tests (not re-measured); was ≈ 19 tests / 48 % | `flutter test` |
 | Static analysis | 0 errors, 0 warnings, 27 infos (framework deprecation) | `flutter analyze` |
 | Builds | debug, profile, **release AAB 54.1 MB (unsigned)** | real builds |
 | Real phone (OnePlus, Android 16, 120 Hz) | cold start 0.67–0.88 s; 389 frames, 0 UI-thread frames over 16.6 ms, raster p99 7.2 ms; notification prompt, test notification delivered; evening alert registered for 20:30 IST | adb + Flutter timeline |

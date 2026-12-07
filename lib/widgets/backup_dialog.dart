@@ -14,6 +14,16 @@ class BackupExportDialog extends StatelessWidget {
   const BackupExportDialog({super.key});
 
   static Future<void> show(BuildContext context) {
+    // Exporting an unopened list would produce an empty backup.
+    if (context.read<HabitRepository>().loadFailed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Can't back up: your habits couldn't be opened."),
+          backgroundColor: AppColors.rose,
+        ),
+      );
+      return Future<void>.value();
+    }
     return showDialog(
       context: context,
       builder: (ctx) => const BackupExportDialog(),

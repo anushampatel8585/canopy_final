@@ -7,7 +7,7 @@ Owner column: **ENG** = engineering (done in this audit), **DEV** = the develope
 | # | Item | Status | Owner | Evidence / note |
 |---|---|---|---|---|
 | 1 | Builds on current SDK (Flutter 3.50.2) | ✅ | ENG | debug, profile, release AAB all built |
-| 2 | Unit/widget tests pass | ✅ | ENG | 135 / 135 |
+| 2 | Unit/widget tests pass | ✅ | ENG | 137 / 137 |
 | 3 | Coverage | ✅ | ENG | 76.8 % (notification service weak — device-tested instead) |
 | 4 | `flutter analyze` clean of errors/warnings | ✅ | ENG | 27 infos (framework deprecation only) |
 | 5 | Release App Bundle produced | ✅ | ENG | `app-release.aab` 54.1 MB, **unsigned** |

@@ -66,6 +66,10 @@ class HomeScreen extends StatelessWidget {
       return const Center(child: CircularProgressIndicator());
     }
 
+    if (repo.loadFailed) {
+      return _LoadFailedState(onRetry: repo.load);
+    }
+
     final habits = repo.habits;
     final overall = _overallProgress(habits);
 
@@ -290,6 +294,56 @@ class _AddHabitButton extends StatelessWidget {
           shape: BoxShape.circle,
         ),
         child: const Icon(Icons.add_rounded, color: Colors.black, size: 20),
+      ),
+    );
+  }
+}
+
+class _LoadFailedState extends StatelessWidget {
+  final VoidCallback onRetry;
+
+  const _LoadFailedState({required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.lock_outline_rounded,
+              size: 48,
+              color: AppColors.rose,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              "Your habits couldn't be opened",
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'They are saved on this phone, but the app could not unlock '
+              'them. Nothing has been deleted.\n\n'
+              'Tap Try again, or restart your phone. If it still fails and '
+              'you have a backup, use Settings > Restore data. Restoring '
+              'replaces the saved habits.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: onRetry,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.aqua,
+                foregroundColor: Colors.black,
+              ),
+              child: const Text('Try again'),
+            ),
+          ],
+        ),
       ),
     );
   }

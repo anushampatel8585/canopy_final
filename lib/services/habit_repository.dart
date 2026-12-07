@@ -16,8 +16,14 @@ class HabitRepository extends ChangeNotifier {
   List<Habit> get habits => List.unmodifiable(_habits);
   bool get isLoading => _isLoading;
 
+  /// True when saved habits exist but could not be opened. The list is empty
+  /// then, but nothing has been deleted.
+  bool get loadFailed => _loadFailed;
+  bool _loadFailed = false;
+
   Future<void> load() async {
     _isLoading = true;
+    _loadFailed = false;
     notifyListeners();
 
     try {
@@ -32,6 +38,7 @@ class HabitRepository extends ChangeNotifier {
       }
     } catch (e) {
       debugPrint('Could not load habits: $e');
+      _loadFailed = true;
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -50,6 +57,8 @@ class HabitRepository extends ChangeNotifier {
   /// swallowed: a notification problem must not undo or block data changes.
   Future<void> _syncNotifications({bool habitReminders = true}) {
     _syncChain = _syncChain.then((_) async {
+      // An unopened list is not an empty one: leave existing reminders alone.
+      if (_loadFailed) return;
       try {
         if (habitReminders) {
           await _notifications.syncAllHabitNotifications(_habits);
@@ -124,6 +133,10 @@ class HabitRepository extends ChangeNotifier {
     _habits = List.from(newHabits);
     notifyListeners();
     await _storage.saveHabits(_habits, overwrite: true);
+    if (_loadFailed) {
+      _loadFailed = false;
+      notifyListeners();
+    }
     await _syncNotifications();
   }
 

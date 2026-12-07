@@ -64,7 +64,7 @@ Limits: one phone, one Android version, profile (not release) build, dataset of 
 Release-signed build on a device; the 20:30 alert actually firing; reminders after reboot and after an app update; Doze/battery-optimisation behaviour on OnePlus/ColorOS; daylight-saving behaviour (needs a DST timezone); TalkBack; landscape/tablet; very large restore/export on the clipboard; Android 8–12 devices; multiple-day use.
 
 ## Update 2026-12-07 (after the audit)
-`flutter test`: **135 tests, all pass**. `flutter analyze`: 0 errors, 0 warnings. Coverage was not re-measured.
+`flutter test`: **137 tests, all pass**. `flutter analyze`: 0 errors, 0 warnings. Coverage was not re-measured.
 New: `test/services/secure_storage_test.dart` (encryption, migration, fallback, no-overwrite, backup files).
 Phone (profile builds): background evening alert and habit reminder fired; alarm survived reboot and app update; first-open permission prompt; Don't allow keeps the app running and switching a reminder on asks again; migration to encrypted storage; share sheet and file picker open.
 Also verified with the final code: the 'enable notifications in device settings' message after a second denial; encrypted storage and persistence after a full restart.

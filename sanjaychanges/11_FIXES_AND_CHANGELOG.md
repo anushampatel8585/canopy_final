@@ -48,7 +48,7 @@ Lint fixes (`withValues`, `toARGB32`, `WidgetState*`, underscores, braces), glob
 ## Update 2026-12-07 (after the audit)
 - Added the in-app tutorial and the first-open notification permission prompt.
 - Removed the non-functional Animations/Haptics switches.
-- Encrypted habit storage with migration; unreadable data is never erased or overwritten.
+- Encrypted habit storage with migration; unreadable data is never erased or overwritten, and the Home screen explains it.
 - Backup to/from a file; `allowBackup="false"`.
 - New packages: `flutter_secure_storage`, `share_plus`, `file_picker`.
 - Encryption, `allowBackup`, file backup and the switches are no longer in the 'not changed' list above.
