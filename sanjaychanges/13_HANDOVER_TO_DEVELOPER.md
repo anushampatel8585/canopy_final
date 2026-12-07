@@ -6,7 +6,7 @@ Audience: the person who will sign and publish CANOPY (the original developer). 
 - Moved the project to Flutter 3.50.2 (Gradle 9.5.0 / AGP 9.3.1 / Kotlin 2.4.20) so it builds today. **[ENG]**
 - Removed the exact-alarm permission and the runtime font download; the release app needs **no INTERNET**. **[ENG]**
 - Fixed data-loss/crash risks from bad stored or restored data, a 5.5-hour reminder error on Indian phones (`Asia/Calcutta`), a stale date after midnight, a multi-minute slowdown with years of history, double-submit bugs and three layout overflows. **[ENG]**
-- 137 automated tests, an in-app "How to use CANOPY" tutorial, encrypted habit storage, backup to a file, and checks on a real OnePlus phone (reminders fire in the background and survive reboot and update). **[ENG]**
+- 141 automated tests, an in-app "How to use CANOPY" tutorial, encrypted habit storage, backup to a file, and checks on a real OnePlus phone (reminders fire in the background and survive reboot and update). **[ENG]**
 - All reports are in `sanjaychanges/`. Full change list: `11_FIXES_AND_CHANGELOG.md`.
 
 ## 2. First: set up and verify your machine [DEV]
@@ -17,7 +17,7 @@ Audience: the person who will sign and publish CANOPY (the original developer). 
    flutter analyze
    flutter test
    ```
-   Expect: no errors, **137 tests pass**, ~29 info notices (deprecations, safe).
+   Expect: no errors, **141 tests pass**, ~29 info notices (deprecations, safe).
 3. The work is committed on branch `audit-hardening-and-whattodonext`. Review it (`git diff main -w` hides formatting noise).
 
 ## 3. Physical-device tests you must do [DEV]

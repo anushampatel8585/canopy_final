@@ -52,3 +52,5 @@ Lint fixes (`withValues`, `toARGB32`, `WidgetState*`, underscores, braces), glob
 - Backup to/from a file; `allowBackup="false"`.
 - New packages: `flutter_secure_storage`, `share_plus`, `file_picker`.
 - Encryption, `allowBackup`, file backup and the switches are no longer in the 'not changed' list above.
+
+- Fixed: opening or using the app shortly after a reminder's time cancelled the not-yet-delivered alert. Found in a release-build test on the phone.
