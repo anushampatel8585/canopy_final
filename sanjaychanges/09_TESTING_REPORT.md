@@ -67,4 +67,5 @@ Release-signed build on a device; the 20:30 alert actually firing; reminders aft
 `flutter test`: **135 tests, all pass**. `flutter analyze`: 0 errors, 0 warnings. Coverage was not re-measured.
 New: `test/services/secure_storage_test.dart` (encryption, migration, fallback, no-overwrite, backup files).
 Phone (profile builds): background evening alert and habit reminder fired; alarm survived reboot and app update; first-open permission prompt; Don't allow keeps the app running and switching a reminder on asks again; migration to encrypted storage; share sheet and file picker open.
-Still not tested: the message after a second denial, a full file save/restore round trip, and the final no-overwrite fix on a device. This replaces the 'after reboot and after an app update' gap above.
+Also verified with the final code: the 'enable notifications in device settings' message after a second denial; encrypted storage and persistence after a full restart.
+Still not tested: a full file save/restore round trip, and a real encryption-key failure on a device (automated test only). This replaces the 'after reboot and after an app update' gap above.
